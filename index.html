@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121830">
+<title>Hootdini</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a condescending owl who thinks you are a mouse; smug game-show host energy in a clean daily-puzzle shell
+   IDEA: a host on a stage + an evidence board that summarises what you've learned
+   PICTURE: Vex, the reacting orb, with a speech bubble and a heat meter
+   COLOUR/TYPE: neutral shell (theme TBD), green is / grey not / gold kinda / red miss; Inter
+   LAYOUT: one screen, no page scroll: header, stage, board, input */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121213);--ink:light-dark(#1a1a1b,#f2f2f2);--mute:light-dark(#76797c,#8f9294);--line:light-dark(#e4e4e8,#2c2d2f);--soft:light-dark(#f4f4f6,#1d1e20);
+--yes:#4f9a48;--no:light-dark(#6f7376,#55585b);--mid:#c9a227;--miss:#d1503f;--vex:light-dark(#5a3a22,#6b4529);--vex2:light-dark(#8b5e3a,#9a6a43)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+.app{max-width:520px;margin:0 auto;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;padding:0 16px}
+header{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:800;letter-spacing:-.02em;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:3px;flex:none}
+.seg button{border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:34px}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.icon{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font:700 14px Inter;cursor:pointer;display:grid;place-items:center}
+/* stage */
+.stage{display:grid;grid-template-columns:clamp(110px,30vw,150px) minmax(0,1fr);gap:12px;align-items:center;padding:14px 0 10px}
+.vex{width:100%;aspect-ratio:1;display:block}
+.float{animation:fl 3.2s ease-in-out infinite;transform-origin:100px 190px}
+.vex path,.vex line,.vex rect,.vex circle{transition:all .22s ease}
+.bubble{position:relative;background:var(--soft);border-radius:16px;padding:12px 14px;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.bubble::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:var(--soft)}
+.verdict{display:none;align-self:flex-start;font-size:12px;font-weight:800;color:#fff;padding:3px 8px;border-radius:5px;letter-spacing:.03em}
+.verdict.on{display:inline-block}
+.say{font-size:16px;font-weight:600;line-height:1.35;min-height:1.35em}
+.q{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin-right:4px;animation:bl 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+.meta{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--mute)}
+.num{font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.03em;line-height:1;transition:transform .2s}
+.num.bump{transform:scale(1.2)}
+.heat{flex:1;display:flex;flex-direction:column;gap:4px}
+.heat .t{display:flex;justify-content:space-between;font-weight:600}
+.track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:4%;border-radius:99px;background:linear-gradient(90deg,#5aa9e6 0%,#86cdf5 25%,#e0b13a 50%,#e2552f 85%);background-size:var(--bs,2500%) 100%;transition:width .6s ease}
+/* board */
+.board{overflow:auto;border-top:1px solid var(--line);padding:12px 0;display:flex;flex-direction:column;gap:10px}
+.sec{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:start}
+.sec>b{font-size:12px;font-weight:800;padding-top:6px;letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;font-weight:600;padding:5px 10px;border-radius:8px;color:#fff;animation:in .3s ease-out;cursor:default}
+.s-YES b{color:var(--yes)}.s-YES .chip{background:var(--yes)}
+.s-NO b{color:var(--no)}.s-NO .chip{background:var(--no)}
+.s-SORTOF b{color:var(--mid)}.s-SORTOF .chip{background:var(--mid)}
+.s-GUESS b{color:var(--miss)}.s-GUESS .chip{background:none;color:var(--miss);border:1.5px solid var(--miss);text-decoration:line-through}
+.empty{color:var(--mute);font-size:15px;text-align:center;margin:auto;padding:12px;max-width:300px}
+/* input */
+.bar{padding:10px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+form{display:flex;gap:8px}
+input{flex:1;font:16px Inter,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);outline:none;min-height:50px}
+input:focus{border-color:var(--ink)}
+.btn{border:0;border-radius:12px;font:700 15px Inter,sans-serif;padding:0 20px;min-height:50px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+:is(.btn,.seg button,.icon):focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.hint{font-size:12px;color:var(--mute);text-align:center;margin-top:7px}
+.off{font-size:13px;color:var(--miss);text-align:center;margin-top:7px;display:none}
+.shake{animation:sh .35s}
+/* sheets */
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.sheet.on{display:flex}
+.card{background:var(--bg);border-radius:18px;padding:24px 22px;max-width:390px;width:100%;max-height:88dvh;overflow:auto;text-align:center;animation:pop .3s ease-out}
+.card h2{font-size:14px;font-weight:600;color:var(--mute);margin:0}
+.big{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:4px 0 6px;text-transform:capitalize;text-wrap:balance}
+.rank{display:inline-block;font-weight:800;font-size:14px;padding:5px 12px;border-radius:99px;background:var(--vex);color:#fff;margin:6px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0}
+.stats b{display:block;font-size:24px;font-weight:800}.stats span{font-size:11px;color:var(--mute)}
+.btns{display:flex;gap:8px}.btns .btn{flex:1}
+.loglist{text-align:left;display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.loglist div{border-bottom:1px solid var(--line);padding-bottom:8px;font-size:14px}
+.loglist i{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.tg{font-size:11px;font-weight:800;color:#fff;padding:2px 6px;border-radius:4px;margin-right:6px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:600;font-size:14px;padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+@keyframes fl{50%{transform:translateY(-5px)}}
+@keyframes in{from{opacity:0;transform:scale(.8)}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}}
+@keyframes bl{50%{opacity:.25}}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:640px){.stage{padding:8px 0 6px}.stage{grid-template-columns:96px minmax(0,1fr)}}
+
+/* ---------- night-owl theme ---------- */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#121830;--ink:#f4ecda;--mute:#97a0bd;--line:#29324f;--soft:#1c2440;--paper:#f4e9d2;--amber:#f6b81c;--no:#5d6584;--vex:#8b5a34}
+body{background:radial-gradient(1200px 600px at 50% -10%,#2a3766 0%,#151c38 45%,#0c1124 100%) fixed;}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 9%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 33% 72%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 91% 55%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 5% 88%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 62% 38%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 47% 94%,#fff 50%,transparent 51%);animation:tw 5s ease-in-out infinite}
+.app{position:relative}
+header{border-bottom:0;padding:14px 0 10px}
+h1{font:900 24px/1 Fraunces,Georgia,serif;letter-spacing:-.01em;display:flex;flex-direction:column;gap:3px}
+h1 small{font:700 11px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.seg{background:#0d1328;border:1px solid var(--line)}
+.seg button.on{background:var(--amber);color:#1b1408;box-shadow:0 2px 10px #f6b81c55}
+.icon{background:#0d1328;border-color:var(--line)}
+.stage{position:relative;overflow:hidden;border-radius:22px;padding:14px 14px 12px;margin-top:2px;background:linear-gradient(180deg,#24305ee6 0%,#1a2347e6 70%,#151c3ae6 100%);border:1px solid #33406e;box-shadow:0 12px 30px #0007,inset 0 1px 0 #ffffff14}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.2px 1.2px at 20% 14%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 58% 8%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 70% 30%,#fff 50%,transparent 51%),radial-gradient(1.4px 1.4px at 40% 24%,#fff 50%,transparent 51%);opacity:.7;animation:tw 3.5s ease-in-out infinite alternate}
+.stage>*{position:relative;z-index:1}
+.vex{filter:drop-shadow(0 6px 10px #0008)}
+.bubble{background:var(--paper);color:#2a2116;border-radius:18px;box-shadow:0 6px 0 #d6c39d,0 10px 24px #0006}
+.bubble::before{border-right-color:var(--paper)}
+.bubble .q{color:#7d6c55}
+.bubble .dots span{background:#9b8a70}
+.say{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:17px}
+.verdict{border-radius:999px;padding:3px 10px;box-shadow:0 2px 0 #0003}
+.meta{background:#0e1430aa;border:1px solid #33406e;border-radius:14px;padding:8px 12px;margin-top:2px}
+.num{font-family:Fraunces,Georgia,serif;font-weight:900;color:var(--amber)}
+.track{background:#0a0f24;height:10px}
+.fill{box-shadow:0 0 12px #e2552faa}
+.board{border-top:0;padding:14px 2px}
+.sec>b{font-size:11px;letter-spacing:.12em;padding:6px 0 0}
+.chip{border-radius:6px;box-shadow:0 3px 0 #0004;transform:rotate(-1.5deg)}
+.chip:nth-child(2n){transform:rotate(1.5deg)}.chip:nth-child(3n){transform:rotate(-.5deg)}
+.chip:hover{transform:rotate(0) scale(1.06)}
+.s-GUESS .chip{box-shadow:none}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:18px;max-width:none;width:100%;font-size:14px}
+.bar{border-top:0}
+input{background:#0d1328;border-color:var(--line);border-radius:14px}
+input:focus{border-color:var(--amber);box-shadow:0 0 0 4px #f6b81c22}
+.btn{background:var(--amber);color:#1b1408;border-radius:14px;box-shadow:0 4px 0 #b9860c;transition:transform .1s,box-shadow .1s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #b9860c}
+.btn.alt{background:var(--soft);color:var(--ink);box-shadow:0 4px 0 #0d1328}
+.sheet{background:#05081acc;backdrop-filter:blur(4px)}
+.card{background:linear-gradient(180deg,#1f2850,#141a34);border:1px solid #33406e;box-shadow:0 20px 50px #000a}
+.big{font-family:Fraunces,Georgia,serif;font-weight:900;color:var(--amber)}
+.rank{background:var(--paper);color:#2a2116}
+.stats b{font-family:Fraunces,Georgia,serif;color:var(--amber)}
+.toast{background:var(--paper);color:#2a2116}
+@keyframes tw{50%{opacity:.25}}
+/* ---------- readability: clue board panel + narrow-phone header ---------- */
+.board{align-self:start;max-height:100%;margin:10px 0 6px;padding:12px 12px 14px;background:#0e1430c4;border:1px solid #33406e;border-radius:16px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.board:has(.empty){background:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+.sec>b{text-shadow:0 1px 2px #0008}
+.hint{text-shadow:0 1px 3px #000c}
+@media(max-width:420px){header{gap:6px}h1{font-size:20px}h1 small{font-size:10px;letter-spacing:.12em}.seg button{font-size:12px;padding:6px 9px;min-height:30px}.icon{width:32px;height:32px}}
+@media(max-width:350px){h1{font-size:17px}}
+/* ---------- heat meter fire ---------- */
+.timer{font:900 24px/1 Fraunces,Georgia,serif;color:var(--amber);background:#0a0f24;border:1px solid #33406e;border-radius:10px;padding:6px 9px;letter-spacing:.02em;font-variant-numeric:tabular-nums;flex:none}
+.timer.idle{opacity:.6}
+.timer.low{color:#ff5a4a;border-color:#ff5a4a;animation:tpulse 1s ease-in-out infinite}
+@keyframes tpulse{50%{transform:scale(1.08);box-shadow:0 0 14px #ff5a4a88}}
+@media(max-width:420px){.lbl{display:none}h1{font-size:18px}.timer{font-size:20px;padding:5px 7px}}
+@media(max-width:420px){header{flex-wrap:wrap;row-gap:8px}h1{flex-basis:100%;font-size:20px}header .seg{margin-right:auto}}
+@media(max-width:420px){.meta{gap:8px;padding:8px 10px}.heat .t{font-size:11.5px;gap:8px;white-space:nowrap}#numL{font-size:11.5px;line-height:1.2}}
+@media(max-width:360px){.meta{flex-wrap:wrap;row-gap:6px}.heat{flex-basis:100%}}
+.tl-short{display:none}
+
+.s-UNKNOWN b{color:var(--mute)}.s-UNKNOWN .chip{background:#0d1328;color:var(--ink);border:1.5px dashed var(--mute);box-shadow:none}
+#hintBtn{position:relative}#hintBtn.hoff{opacity:.5}
+#hintBtn.hoff::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;margin-top:-1px;background:var(--miss);transform:rotate(-45deg);border-radius:2px}
+@media(max-width:420px){.icon{width:38px!important;height:38px!important}.seg button{padding:7px 8px!important}header{column-gap:5px}}
+@media(max-width:360px){.icon{width:32px!important;height:32px!important;font-size:14px}.seg button{padding:6px 6px!important;font-size:12px!important;min-width:32px!important}header{gap:8px 4px!important}}
+.s-HINT b{color:var(--amber)}.s-HINT .chip{background:#2a2410;color:#ffe6a3;border:1.5px solid #f6b81c88;box-shadow:none;transform:none;white-space:normal;text-align:left;line-height:1.35}
+/* ---------- archive ---------- */
+.tabs{display:flex;gap:4px;margin:12px 0;background:#0d1328;border-radius:999px;padding:3px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;color:var(--mute);font:600 13px Inter,sans-serif;padding:8px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--amber);color:#1b1408}
+.alist{text-align:left;display:flex;flex-direction:column;gap:8px;max-height:52dvh;overflow:auto;margin-bottom:14px;padding-right:2px}
+.arow{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1328;border:1px solid var(--line);border-radius:12px;list-style:none;cursor:default}
+.arow::-webkit-details-marker{display:none}
+details>.arow{cursor:pointer}
+details[open]>.arow{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.arow .ic{font-size:18px;flex:none;width:22px;text-align:center}
+.arow .mid{flex:1;min-width:0}
+.arow .mid b{display:block;font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .mid b.cap{text-transform:capitalize}
+.arow .mid small{color:var(--mute);font-size:12px}
+.arow .play{flex:none;border:0;background:var(--amber);color:#1b1408;font:700 13px Inter,sans-serif;padding:7px 13px;border-radius:999px;cursor:pointer}
+.arow .play.again{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.agq{background:#0a0f24;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:8px 12px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.agq div{color:var(--ink)}.agq i{color:var(--mute);font-style:normal}
+.aempty{color:var(--mute);text-align:center;padding:18px;border:2px dashed var(--line);border-radius:14px;font-size:14px}
+/* ---------- heat meter cold: frost, icicles and falling snow when the meter is low ---------- */
+.frost{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s}
+.frost::before{content:"";position:absolute;inset:-1px;border-radius:99px;background:linear-gradient(90deg,#d8f0ff66,#ffffffaa 22%,#bfe3ff55 48%,#ffffff99 70%,#cfeaff66);box-shadow:0 0 8px #9fd4ffaa,inset 0 0 3px #fff}
+.frost i{position:absolute;top:calc(100% - 1px);width:4px;height:var(--h);margin-left:-2px;background:linear-gradient(#f2fbff,#a6d8ffcc);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transform:scaleY(.4);transition:transform 1s cubic-bezier(.3,.7,.3,1) calc(var(--d)*1s)}
+.frost b{position:absolute;top:-4px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #bfe6ff;opacity:0;animation:snowfall 2.8s linear infinite}
+@keyframes snowfall{0%{transform:translate(0,-12px);opacity:0}25%{opacity:1}100%{transform:translate(7px,20px);opacity:0}}
+.heat.cold .frost{opacity:.5}
+.heat.freezing .frost{opacity:1}
+.heat.freezing .frost i{transform:scaleY(1)}
+.heat.cold:not(.freezing) .frost b{display:none}
+.heat.cold .t{color:#a9d4f5}
+.heat.freezing .t{color:#cdeeff;text-shadow:0 0 6px #6fc3ff}
+.heat.freezing #heatL::after{content:" \2744\FE0F"}
+.heat.freezing .track{animation:shiver 3.2s ease-in-out infinite}
+@keyframes shiver{0%,86%,100%{transform:none}88%{transform:translateX(-1px)}90%{transform:translateX(1px)}92%{transform:translateX(-1px)}94%{transform:translateX(1px)}}
+.meta:has(.heat.freezing){border-color:#8fcfff77;box-shadow:inset 0 0 18px #9fd4ff26,0 0 12px #6fc3ff22;transition:border-color .9s,box-shadow .9s}
+.heat .track{position:relative;overflow:visible}
+.heat .fill{position:relative}
+.flames{position:absolute;inset:0;pointer-events:none}
+.flames i{position:absolute;bottom:3px;width:9px;height:calc(7px + 10px*var(--fs,0));margin-left:-4.5px;border-radius:50% 50% 45% 45%/70% 70% 30% 30%;background:radial-gradient(ellipse at 50% 85%,#fffbd0 0%,#ffd23a 28%,#ff7a1a 58%,#e2302a00 85%);opacity:0;transform-origin:50% 100%;animation:flk .5s ease-in-out infinite alternate;transition:opacity .4s,height .5s}
+.flames b{position:absolute;bottom:4px;width:3px;height:3px;border-radius:50%;background:#ffcf4a;box-shadow:0 0 6px #ff7a1a;opacity:0;animation:ember 1.4s linear infinite}
+.heat.fire .flames i:nth-child(odd){opacity:.75}
+.heat.fire .flames b:nth-of-type(2),.heat.fire .flames b:nth-of-type(4){opacity:.8}
+.heat.warm .fill{box-shadow:0 0 6px #ff8a2a66}
+.heat.hot .fill{box-shadow:0 0 8px 1px #ff6a1a99}
+.heat.fire .fill{box-shadow:0 0 10px 2px #ff4a1aaa}
+.heat.hot .t{color:#ffb347}
+.heat.fire #heatL::after{content:" 🔥"}
+@keyframes flk{0%{transform:scale(1,.7) rotate(-3deg)}50%{transform:scale(.85,1.15) translateY(-1px) rotate(3deg)}100%{transform:scale(1.05,.9) rotate(-2deg)}}
+@keyframes ember{0%{transform:translate(0,0);opacity:1}100%{transform:translate(6px,-34px);opacity:0}}
+@keyframes glow{to{filter:brightness(1.25) saturate(1.2)}}
+@keyframes jit{50%{transform:translate(.6px,-.4px)}}
+/* ---------- day cycle ---------- */
+body::before{display:none}
+.sky{position:absolute;inset:0;opacity:0;transition:opacity 2.2s}
+.sky.dawn{background:linear-gradient(180deg,#2b2a5e 0%,#6e4688 30%,#d4677c 58%,#ff9f5e 80%,#ffd486 100%)}
+.sky.day{background:linear-gradient(180deg,#4e9be0 0%,#86c1ef 45%,#c6e4f6 80%,#eef5e6 100%)}
+.stars{position:absolute;inset:0;transition:opacity 2.2s}
+.moon{transition:opacity 2s,transform 2.6s ease}
+.sun{position:absolute;top:80px;left:calc(50% - 420px);width:110px;height:110px;border-radius:50%;opacity:0;transform:translateY(58vh);background:#ff5a36;transition:transform 2.6s cubic-bezier(.3,.7,.3,1),opacity 2s,background-color 2.2s,box-shadow 2.2s}
+.cl-body{fill:var(--cBody,#3a4677);transition:fill 2.2s}.cl-lit{fill:var(--cLit,#a8b6e2);transition:fill 2.2s}.cl-shade{fill:var(--cShade,#262f55);transition:fill 2.2s}
+.tf1{fill:var(--f1,#1a2448);transition:fill 2.2s}.tf2{fill:var(--f2,#111833);transition:fill 2.2s}.tf3{fill:var(--f3,#070b1a);transition:fill 2.2s}
+.birds{position:absolute;inset:0;opacity:0;transition:opacity 2s}
+.flock{position:absolute;left:0;width:120px;height:40px;animation:drift var(--t) linear var(--d) infinite}
+.flock .wave{position:relative;animation:wave 8s ease-in-out infinite alternate}
+@keyframes wave{to{transform:translateY(12px)}}
+.bird{animation:soar ease-in-out infinite}
+@keyframes soar{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-3px) rotate(-4deg)}100%{transform:translateY(0) rotate(2deg)}}
+.wing{transform-box:fill-box;transform-origin:70% 100%;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+@keyframes flapglide{0%,18%,36%{transform:scaleY(1)}9%,27%,45%{transform:scaleY(-.9)}56%,100%{transform:scaleY(.45)}}
+@keyframes bound{0%,24%{transform:scaleY(1)}12%,36%{transform:scaleY(-.9)}48%,100%{transform:scaleY(.05)}}
+.smoon{transition:opacity 2s}
+.ssun{top:9px;right:14px;width:30px;height:30px;border-radius:50%;opacity:0;background:#ff5a36;transition:opacity 2s,background-color 2s,box-shadow 2s}
+.stage>.ssun{position:absolute;z-index:0}
+@media(max-width:899px){.sun{display:none}}
+@media(min-width:900px){.ssun{display:none}}
+/* ---------- poking Hoot ---------- */
+.vex{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.vex:focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:50%}
+.vex .iris{transition:fill .25s}
+.vex.poked{animation:poke .38s ease-out}
+.vex.rage{animation:rage .09s linear 8;filter:drop-shadow(0 0 12px #ff3b2f) drop-shadow(0 6px 10px #0008)}
+@keyframes poke{30%{transform:scale(1.08,.9)}60%{transform:scale(.95,1.06)}}
+@keyframes rage{25%{transform:translate(-4px,1px) rotate(-3deg)}75%{transform:translate(4px,-1px) rotate(3deg)}}
+/* ---------- sky: stars, moon, clouds ---------- */
+.star{position:absolute;border-radius:50%;background:#fff;animation:tw var(--t) ease-in-out var(--d) infinite}
+.moon{position:absolute;top:70px;left:calc(50% + 300px);width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 62% 40%,#e7dbad 0 7%,transparent 8%),radial-gradient(circle at 38% 64%,#e3d6a4 0 10%,transparent 11%),radial-gradient(circle at 30% 30%,#e9deb2 0 5%,transparent 6%),radial-gradient(circle at 38% 35%,#fffdf0,#f6ecc4 55%,#e2d397);box-shadow:0 0 30px 8px #fff4c855,0 0 110px 40px #fff2c01f}
+.cloud{position:absolute;left:0;width:var(--w);opacity:var(--o);animation:drift var(--t) linear var(--d) infinite;filter:blur(1.3px)}
+.cloud svg{display:block;animation:bob 9s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(var(--b))}}
+@keyframes drift{from{transform:translateX(calc(-100% - 40px))}to{transform:translateX(calc(100vw + 40px))}}
+.smoon{position:absolute;top:9px;right:14px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 62% 40%,#e7dbad 0 8%,transparent 9%),radial-gradient(circle at 36% 62%,#e3d6a4 0 11%,transparent 12%),radial-gradient(circle at 38% 35%,#fffdf0,#f6ecc4 55%,#e2d397);box-shadow:0 0 14px 4px #fff4c855}
+.stage>.smoon{position:absolute;z-index:0}
+@media(max-width:899px){.moon{display:none}.stage{padding-top:44px}}
+@media(min-width:900px){.smoon{display:none}}
+/* ---------- forest + fireflies ---------- */
+.scene{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.scene>svg{position:absolute;left:0;bottom:0;width:100%;height:52vh}
+.app{z-index:1}
+.ff{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 6px 2px #f7e35a,0 0 16px 6px #e9c62a66;animation:ffm var(--t) ease-in-out var(--d) infinite alternate,ffg var(--g) ease-in-out var(--d) infinite}
+@keyframes ffm{0%{transform:translate(0,0)}25%{transform:translate(var(--dx),calc(var(--dy)*-1))}50%{transform:translate(calc(var(--dx)*-.6),calc(var(--dy)*-.3))}75%{transform:translate(calc(var(--dx)*.4),var(--dy))}100%{transform:translate(calc(var(--dx)*-1),calc(var(--dy)*.5))}}
+@keyframes ffg{0%,100%{opacity:.15}40%{opacity:1}60%{opacity:.9}}
+/* title + tagline always get their own full row so the tagline is never clipped */
+header{flex-wrap:wrap;row-gap:8px}h1{flex-basis:100%;overflow:visible}h1 small{white-space:nowrap}header .seg{margin-right:auto}
+/* ---------- mobile UX ---------- */
+html,body{overscroll-behavior:none}
+button,.vex,.chip,summary{touch-action:manipulation}
+header,.vex,.seg,.tabs{-webkit-user-select:none;user-select:none}
+header{padding-top:calc(14px + env(safe-area-inset-top))}
+.app{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.toast{top:calc(14px + env(safe-area-inset-top))}
+@media(hover:none){.chip:hover{transform:rotate(-1.5deg)}.chip:nth-child(2n):hover{transform:rotate(1.5deg)}}
+.hint .hs{display:none}
+.bar{position:relative;z-index:2}
+@media(max-width:520px){
+ .icon{width:40px;height:40px;font-size:16px}
+ .seg button{min-height:40px;min-width:40px;padding:7px 11px;font-size:13px}
+ header{gap:6px}
+ .hint .hl{display:none}.hint .hs{display:inline}
+ .cloud{filter:none}
+ .sheet{align-items:flex-end;padding:0}
+ .sheet .card{max-width:none;border-radius:22px 22px 0 0;max-height:88dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom));animation:sheetup .28s cubic-bezier(.2,.8,.2,1)}
+ .sheet .card::before{content:"";display:block;width:38px;height:4px;border-radius:9px;background:var(--line);margin:-10px auto 12px}
+}
+@keyframes sheetup{from{transform:translateY(100%)}}
+/* short screens: keyboard open, small phones, landscape */
+@media(max-height:640px){
+ h1 small{display:none}
+ header{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:6px;row-gap:6px}
+ .stage{padding:8px 10px!important;grid-template-columns:72px minmax(0,1fr)!important;gap:8px;border-radius:16px}
+ .smoon,.ssun{display:none}
+ .bubble{min-height:0;padding:8px 12px;gap:3px}
+ .say{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .bubble .q{font-size:12px}
+ .meta{padding:6px 10px;margin-top:0}
+ .num{font-size:22px}
+ .board{margin:6px 0 4px;padding:8px 10px}
+ .bar{padding-top:6px}
+ .hint{display:none!important}
+}
+@media(max-height:480px){
+ .stage{grid-template-columns:52px minmax(0,1fr)!important}
+ .bubble .q{display:none!important}
+ .verdict{font-size:10px;padding:2px 8px}
+ .say{-webkit-line-clamp:2}
+}
+/* landscape phones: stage and clue board side by side */
+@media(max-height:500px) and (min-width:600px){
+ .app{max-width:920px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:14px}
+ header{grid-column:1/-1;flex-wrap:nowrap}h1{flex-basis:auto}
+ .stage{grid-column:1;grid-row:2;align-self:start}
+ .board{grid-column:2;grid-row:2;margin-top:0}
+ .bar{grid-column:1/-1;grid-row:3}
+ .icon{width:40px;height:40px}.seg button{min-height:40px;min-width:40px}
+}
+/* ---------- performance ---------- */
+.float{animation:none!important}
+.vex{animation:fl2 3.2s ease-in-out infinite}
+@keyframes fl2{50%{translate:0 -5px}}
+.star{animation:none!important}
+.sg{position:absolute;inset:0;animation:tw 4s ease-in-out infinite}
+.sg1{animation-duration:3s;animation-delay:-1s}.sg2{animation-duration:5s;animation-delay:-2.5s}.sg3{animation-duration:6.5s;animation-delay:-4s}
+.cloud{will-change:transform}
+.cloud svg{animation:bob var(--bt,9s) ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(8px)}}
+.ff{will-change:transform,opacity}
+@keyframes ffp0{0%{transform:translate(0,0)}25%{transform:translate(40px,-30px)}50%{transform:translate(-20px,-12px)}75%{transform:translate(15px,25px)}100%{transform:translate(-35px,12px)}}
+@keyframes ffp1{0%{transform:translate(0,0)}25%{transform:translate(-30px,-40px)}50%{transform:translate(25px,-18px)}75%{transform:translate(-12px,30px)}100%{transform:translate(30px,8px)}}
+@keyframes ffp2{0%{transform:translate(0,0)}25%{transform:translate(55px,-15px)}50%{transform:translate(-30px,-35px)}75%{transform:translate(20px,18px)}100%{transform:translate(-45px,-10px)}}
+@keyframes ffp3{0%{transform:translate(0,0)}25%{transform:translate(-45px,-22px)}50%{transform:translate(18px,-40px)}75%{transform:translate(-25px,15px)}100%{transform:translate(40px,22px)}}
+.ff{animation-timing-function:ease-in-out!important;animation-iteration-count:infinite!important;animation-direction:alternate,normal!important}
+.sleep,.sleep *{animation-play-state:paused!important;visibility:hidden}
+.heat:not(.freezing) .frost b,.heat:not(.fire) .flames i,.heat:not(.fire) .flames b{animation:none}
+.bg-hidden *,.bg-hidden *::before,.bg-hidden *::after{animation-play-state:paused!important}
+.board{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0e1430e8}
+.board:has(.empty){background:none}
+.empty{background:#0e1430b8;color:#cfd6ef}
+/* ---------- smoother owl motion (GPU-friendly properties only) ---------- */
+.vex{will-change:transform;transform-origin:50% 92%;animation:fl2 3.6s cubic-bezier(.45,0,.55,1) infinite,breathe 4.8s cubic-bezier(.45,0,.55,1) infinite;transition:rotate .5s cubic-bezier(.34,1.4,.64,1)}
+@keyframes fl2{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes breathe{0%,100%{scale:1}50%{scale:1.018 1.03}}
+.vex.tilt{rotate:-6deg}.vex.perk{rotate:3deg}
+#lL,#lR{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(.3);transition:transform .13s cubic-bezier(.4,0,.2,1)!important}
+#pL,#pR{transition:cx .34s cubic-bezier(.34,1.35,.64,1),cy .34s cubic-bezier(.34,1.35,.64,1),r .25s ease!important}
+.vex.poked{animation:poke2 .6s cubic-bezier(.22,1,.36,1),fl2 3.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes poke2{0%{transform:scale(1)}18%{transform:scale(1.1,.86)}42%{transform:scale(.94,1.08)}65%{transform:scale(1.03,.97)}85%{transform:scale(.99,1.01)}100%{transform:scale(1)}}
+.vex.rage{animation:rage2 .55s ease-in-out 2,fl2 3.6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes rage2{0%,100%{transform:none}10%{transform:translate(-5px,1px) rotate(-4deg)}25%{transform:translate(5px,-1px) rotate(4deg)}40%{transform:translate(-4px,1px) rotate(-3deg)}55%{transform:translate(4px,0) rotate(3deg)}70%{transform:translate(-2px,0) rotate(-2deg)}85%{transform:translate(1px,0) rotate(1deg)}}
+/* ---------- owl motion on two plain wrappers, so every owl animation runs on the GPU at the screen's full refresh rate ----------
+   .vexwrap = the float/bob (transform), .vexpose = breathing, head tilt, poke squish and rage shake. The SVG itself stays still. */
+.vexwrap{position:relative;z-index:1;display:block;width:100%;will-change:transform;transform:translate3d(0,0,0);backface-visibility:hidden;animation:bob2 1.7s cubic-bezier(.37,0,.63,1) infinite alternate}
+@keyframes bob2{from{transform:translate3d(0,1.5px,0)}to{transform:translate3d(0,-5.5px,0)}}
+.vextilt{display:block;will-change:transform;transform-origin:50% 92%;transform:translateZ(0) rotate(0deg);transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
+.vexpose{display:block;will-change:transform;transform-origin:50% 92%;animation:breathe2 4.6s cubic-bezier(.37,0,.63,1) infinite}
+@keyframes breathe2{0%,100%{transform:scale(1)}50%{transform:scale(1.015,1.03)}}
+.vex,.vex.poked,.vex.rage{animation:none!important;rotate:none!important;will-change:auto}
+.vextilt.tilt{transform:translateZ(0) rotate(-6deg)}.vextilt.perk{transform:translateZ(0) rotate(3deg)}
+.vexpose.poked{animation:poke2 .6s cubic-bezier(.22,1,.36,1)}
+.vexpose.rage{animation:rage2 .55s ease-in-out 2}
+.vexpose.rage .vex{filter:drop-shadow(0 0 12px #ff3b2f) drop-shadow(0 6px 10px #0008)}
+@keyframes poke2{0%{transform:scale(1)}18%{transform:scale(1.1,.86)}42%{transform:scale(.94,1.08)}65%{transform:scale(1.03,.97)}85%{transform:scale(.99,1.01)}100%{transform:scale(1)}}
+@keyframes rage2{0%,100%{transform:none}10%{transform:translate(-5px,1px) rotate(-4deg)}25%{transform:translate(5px,-1px) rotate(4deg)}40%{transform:translate(-4px,1px) rotate(-3deg)}55%{transform:translate(4px,0) rotate(3deg)}70%{transform:translate(-2px,0) rotate(-2deg)}85%{transform:translate(1px,0) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.vexwrap,.vextilt,.vexpose{animation:none!important;transition:none!important}}
+/* type: rounded formal-casual — Nunito throughout */
+body,.seg button,.icon,input,.btn,h1 small,.tabs button,.arow .play{font-family:Nunito,"Varela Round",system-ui,sans-serif}
+h1,.say,.num,.big,.timer{font-family:Nunito,"Varela Round",system-ui,sans-serif;font-weight:800}
+h1{letter-spacing:0;font-weight:900}.say{font-weight:700;font-size:17px}
+</style>
+</head>
+<body>
+<div class="scene" id="scene" aria-hidden="true"></div>
+<script>
+{const sc=document.getElementById("scene");
+ const tree=(x,h,w)=>{const b=400,t=b-h;return`M${x-w/2} ${b}L${x-w*.14} ${b-h*.3}L${x-w*.4} ${b-h*.3}L${x-w*.1} ${b-h*.58}L${x-w*.28} ${b-h*.58}L${x} ${t}L${x+w*.28} ${b-h*.58}L${x+w*.1} ${b-h*.58}L${x+w*.4} ${b-h*.3}L${x+w*.14} ${b-h*.3}L${x+w/2} ${b}Z`};
+ const layer=(gap,hMin,hMax,col,off)=>{let d="";for(let x=off;x<1260;x+=gap*(0.7+Math.random()*.6)){const h=hMin+Math.random()*(hMax-hMin);d+=tree(x,h,h*.42)}return`<path d="${d}" class="${col}"/>`};
+ sc.innerHTML=`<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3766" stop-opacity="0"/><stop offset="1" stop-color="#2a3766" stop-opacity=".35"/></linearGradient></defs>${layer(34,140,240,"tf1",-10)}<rect x="0" y="200" width="1200" height="200" fill="url(#mist)"/>${layer(48,170,300,"tf2",5)}${layer(70,90,190,"tf3",20)}<rect x="0" y="385" width="1200" height="15" class="tf3"/></svg>`;
+ {const r=Math.random;let h='<div class="sky dawn" id="skyDawn"></div><div class="sky day" id="skyDay"></div><div class="stars" id="stars">';
+  const NS=innerWidth<520?75:140;const SG=["","","",""];for(let i=0;i<NS;i++){const s=r()<.12?2.2:r()<.4?1.5:1;SG[i%4]+=`<i class="star" style="left:${r()*100}%;top:${r()*68}%;width:${s}px;height:${s}px;opacity:${.35+r()*.6};${s>2?"box-shadow:0 0 4px #fff":""}"></i>`}
+  h+=SG.map((x,i)=>`<div class="sg sg${i}">${x}</div>`).join("");
+  h+=`</div><div class="sun" id="sun"></div><div class="moon" id="moon"></div>`;
+  /* every cloud gets its own random shape: puffy heaps, long flat streaks, or small tufts */
+  /* natural clouds: many overlapping puffs clustered toward the middle, tallest in the centre,
+     tapering at the ends, flat-ish shaded underside, moonlit top, soft edges */
+  let cid=0;
+  const cl=()=>{const id="cc"+(cid++),k=r(),strat=k<.35,small=k>.78,hw=strat?82+r()*14:small?34+r()*16:62+r()*24,n=strat?18+Math.floor(r()*9):small?7+Math.floor(r()*4):13+Math.floor(r()*8),base=58+r()*4;
+   const g=()=>(r()+r()+r())/1.5-1;let e="";
+   for(let i=0;i<n;i++){const u=Math.max(-1,Math.min(1,g()*1.15)),cx=100+u*hw+(r()-.5)*6,p=1-u*u,
+    rad=strat?4+p*(5+r()*6):small?6+p*(10+r()*9):7+p*(14+r()*16),
+    cy=base-rad*(.25+r()*.55)-p*(strat?2:small?6:14)*r(),rx=rad*(strat?1.8+r()*1.1:1+r()*.3),ry=rad*(strat?.8+r()*.3:.9+r()*.15);
+    e+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}"/>`}
+   const flat=`<ellipse cx="100" cy="${base}" rx="${hw*(strat?.95:.8)}" ry="${strat?3:5}"/>`;
+   return`<svg viewBox="0 -40 200 110" width="100%" style="overflow:visible"><defs><clipPath id="${id}"><rect x="-50" y="-60" width="300" height="${base+62}"/></clipPath></defs><g clip-path="url(#${id})"><g class="cl-lit" fill="#a8b6e2" opacity=".26" transform="translate(-1.5 -2.5)">${e}</g><g class="cl-body" fill="#3a4677">${e}${flat}</g><ellipse cx="100" cy="${base+1}" rx="${hw*.85}" ry="${strat?3:7}" class="cl-shade" fill="#262f55" opacity=".55"/></g></svg>`};
+  const bands=[2,8,14,20,27,34,41,48,55,60].sort(()=>r()-.5);
+  /* size classes from tiny wisps to sky-filling banks, shuffled so every height gets a mix */
+  const SIZES=[[35,70],[50,100],[80,150],[110,200],[160,260],[220,340],[300,440],[420,620],[90,170],[60,120]].sort(()=>r()-.5);
+  bands.forEach((top,i)=>{const y=top+r()*5,near=y/60,[a,b]=SIZES[i];
+   h+=`<div class="cloud" style="top:${y}%;--w:${((a+r()*(b-a))*(.8+near*.4)).toFixed(0)}px;--o:${.28+near*.35};--t:${150-near*70+r()*30}s;--d:${-r()*180}s;--bt:${(7+r()*6).toFixed(1)}s">${cl()}</div>`});
+  /* morning birds: small flocks flapping across the sky */
+  h+='<div class="birds" id="birds">';
+  /* pixel-art flyers in the style + palette of the Carysaurus crow / pigeon / yellow bird sprites.
+     Only the far wing moves (smooth eased beats), each species has its own flap-then-glide rhythm,
+     and every bird is out of phase with its neighbours so the flock never moves in lockstep. */
+  const SP={crow:{b:"#252426",d:"#161419",w:"#3a2d58",l:"#39393a",k:"#39393a",c:3.4,n:[1,2]},
+   pigeon:{b:"#8b90a5",d:"#4c5165",w:"#5f6580",l:"#a3a8bb",g:"#557660",k:"#e0a030",c:2.5,n:[2,3]},
+   yellow:{b:"#d9bd0c",d:"#84730a",w:"#504f4b",l:"#c3c1bc",k:"#e07a20",c:1.7,n:[2,4]}};
+  const px=(x,y,w,hh,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${hh}" fill="${c}"/>`;
+  const bird=(sp,w,delay)=>{const s=SP[sp];
+   const wing=`<g class="wing" style="animation-name:${sp==="yellow"?"bound":"flapglide"};animation-duration:${s.c}s;animation-delay:${delay}s">${px(4,3,7,1,s.w)}${px(3,2,7,1,s.w)}${px(2,1,6,1,s.w)}${px(1,0,5,1,s.w)}${px(0,-1,3,1,s.d)}${px(1,0,2,1,s.d)}</g>`;
+   const body=px(0,4,3,1,s.d)+px(1,5,2,1,s.d)+px(3,4,8,2,s.b)+px(4,6,6,1,s.l)+px(10,2,3,3,s.b)+(s.g?px(10,4,2,1,s.g):"")+px(12,3,1,1,"#111")+px(13,3,2,1,s.k);
+   return`<div class="bird" style="width:${w.toFixed(0)}px;animation-duration:${s.c}s;animation-delay:${delay}s"><svg viewBox="0 -2 16 12" width="100%" shape-rendering="crispEdges" style="overflow:visible;display:block">${body}${wing}</svg></div>`};
+  const kinds=Object.keys(SP).sort(()=>r()-.5);
+  for(let f=0;f<2;f++){const sp=kinds[f],s=SP[sp],n=s.n[0]+Math.floor(r()*(s.n[1]-s.n[0]+1)),far=f===1,w0=(far?11:15)+r()*3;let b="";
+   for(let i=0;i<n;i++){const w=w0*(.9+r()*.2);b+=`<div style="position:absolute;left:${(i*w0*1.7+r()*w0*.6).toFixed(0)}px;top:${(r()*14).toFixed(0)}px">${bird(sp,w,(-r()*s.c).toFixed(2))}</div>`}
+   h+=`<div class="flock" style="top:${(8+r()*22).toFixed(0)}%;opacity:${far?.7:.92};--t:${(far?95:65)+Math.floor(r()*30)}s;--d:${(-r()*110).toFixed(0)}s"><div class="wave" style="animation-duration:${(6+r()*4).toFixed(1)}s">${b}</div></div>`}
+  h+='</div>';
+  sc.insertAdjacentHTML("afterbegin",h)}
+ const ffs=document.createElement("div");ffs.id="ffs";ffs.style.cssText="position:absolute;inset:0;transition:opacity 2s";sc.appendChild(ffs);
+ for(let i=0;i<22;i++){const f=document.createElement("span");f.className="ff";const r=Math.random;
+  const z=(3+r()*4).toFixed(1);f.style.cssText=`left:${r()*100}%;top:${45+r()*52}%;animation-name:ffp${i%4},ffg;animation-duration:${(7+r()*9).toFixed(1)}s,${(2+r()*3).toFixed(1)}s;animation-delay:${(-r()*10).toFixed(1)}s;width:${z}px;height:${z}px`;
+  ffs.appendChild(f)}
+ /* night -> sunrise -> morning, driven by the heat meter (0-100) */
+ const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,t)=>{const A=hx(a),B=hx(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")};
+ const E=id=>document.getElementById(id),root=document.documentElement.style;
+ let lastSky=null;
+ window.setSky=function(h){if(h===lastSky)return;lastSky=h;
+  const dawn=sm(30,60,h),day=sm(65,95,h),m3=(n,d,y)=>mix(mix(n,d,dawn),y,day);
+  E("skyDawn").style.opacity=dawn;E("skyDay").style.opacity=day;E("stars").style.opacity=1-sm(25,62,h);
+  const mo=E("moon");mo.style.opacity=1-sm(35,65,h);mo.style.transform=`translateY(${(sm(30,70,h)*140).toFixed(0)}px)`;
+  const rise=sm(38,95,h),sc2=mix("#ff5a36","#fff1b0",day),su=E("sun");
+  su.style.opacity=sm(32,45,h);su.style.transform=`translateY(${((1-rise)*58).toFixed(1)}vh)`;su.style.backgroundColor=sc2;su.style.boxShadow=`0 0 40px 14px ${sc2}aa,0 0 150px 70px ${sc2}40`;
+  const ss=document.querySelector(".ssun"),sn=document.querySelector(".smoon");
+  if(sn)sn.style.opacity=1-sm(35,60,h);if(ss){ss.style.opacity=sm(35,55,h);ss.style.backgroundColor=sc2;ss.style.boxShadow=`0 0 14px 5px ${sc2}aa`}
+  root.setProperty("--cBody",m3("#3a4677","#9a5876","#ffffff"));root.setProperty("--cLit",m3("#a8b6e2","#ffb27a","#ffffff"));root.setProperty("--cShade",m3("#262f55","#5e3456","#cdd9ea"));
+  root.setProperty("--f1",m3("#1a2448","#3d2a4e","#6f9c7c"));root.setProperty("--f2",m3("#111833","#2a1f3c","#4a7a58"));root.setProperty("--f3",m3("#070b1a","#160f24","#2a5236"));
+  E("ffs").style.opacity=1-sm(50,80,h);E("birds").style.opacity=sm(42,65,h);E("ffs").classList.toggle("sleep",sm(50,80,h)>=.999);E("birds").classList.toggle("sleep",sm(42,65,h)<=.001);
+  const ad=sm(40,80,h);window.__day=ad;if(window.ambDay)ambDay(ad);
+ };
+ setSky(0)}
+</script>
+<div class="app">
+  <header>
+    <h1><small><span class="tl-long">Can you out-guess an owl?</span><span class="tl-short">Hoot presents</span></small>Hootdini</h1>
+    <div class="seg"><button id="mDaily" class="on">Daily</button><button id="mRandom">Random</button><button id="mTimed" aria-label="Timed challenge">⏱<span class="lbl"> Timed</span></button></div>
+    <button class="icon" id="hintBtn" aria-label="Hints on" aria-pressed="true" title="Hints on">💡</button>
+    <button class="icon" id="snd" aria-label="Toggle owl sounds">🔊</button>
+    <button class="icon" id="archBtn" aria-label="Archive">🗂</button>
+    <button class="icon" id="logBtn" aria-label="All questions">≡</button>
+  </header>
+
+  <section class="stage">
+    <div class="smoon" aria-hidden="true"></div><div class="ssun" aria-hidden="true"></div>
+    <div class="vexwrap"><div class="vextilt"><div class="vexpose"><svg class="vex" viewBox="0 0 200 200" aria-label="Hoot, the owl host. Click to poke."><title>Poke Hoot</title>
+      <defs>
+        <clipPath id="cL"><circle cx="74" cy="102" r="17"/></clipPath>
+        <clipPath id="cR"><circle cx="126" cy="102" r="17"/></clipPath>
+      </defs>
+      <ellipse cx="100" cy="192" rx="48" ry="5" fill="#0002"/>
+      <g class="float">
+        <path d="M44 72 L40 26 L78 52 Z" fill="#6b4428"/><path d="M156 72 L160 26 L122 52 Z" fill="#6b4428"/>
+        <ellipse cx="100" cy="112" rx="64" ry="72" fill="#8b5a34"/>
+        <path d="M38 104 Q30 150 62 172 Q52 140 56 104Z" fill="#6b4428"/><path d="M162 104 Q170 150 138 172 Q148 140 144 104Z" fill="#6b4428"/>
+        <ellipse cx="100" cy="150" rx="34" ry="30" fill="#f1dfbf"/>
+        <path d="M88 144 l6 5 l6 -5 M100 144 l6 5 l6 -5 M94 156 l6 5 l6 -5" stroke="#b98a5c" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="74" cy="102" r="25" fill="#f1dfbf"/><circle cx="126" cy="102" r="25" fill="#f1dfbf"/>
+        <circle class="iris" cx="74" cy="102" r="17" fill="#f6b81c"/><circle class="iris" cx="126" cy="102" r="17" fill="#f6b81c"/>
+        <circle id="pL" cx="74" cy="102" r="9" fill="#1a120c"/><circle id="pR" cx="126" cy="102" r="9" fill="#1a120c"/>
+        <circle cx="70" cy="97" r="3" fill="#fff"/><circle cx="122" cy="97" r="3" fill="#fff"/>
+        <g clip-path="url(#cL)"><rect id="lL" x="55" y="84" width="38" height="36" fill="#8b5a34"/></g>
+        <g clip-path="url(#cR)"><rect id="lR" x="107" y="84" width="38" height="36" fill="#8b5a34"/></g>
+        <path d="M92 116 L108 116 L100 132 Z" fill="#f08a1c" stroke-linejoin="round" stroke="#f08a1c" stroke-width="3"/>
+        <path d="M82 182 v-6 M88 183 v-7 M94 182 v-6 M106 182 v-6 M112 183 v-7 M118 182 v-6" stroke="#f08a1c" stroke-width="4" stroke-linecap="round"/>
+        <line id="bL" display="none"/><line id="bR" display="none"/><path id="m" display="none"/>
+      </g>
+    </svg></div></div></div>
+    <div class="bubble" id="bubble">
+      <span class="verdict" id="verdict"></span>
+      <div class="say" id="say"></div>
+      <div class="q" id="lastQ"></div>
+    </div>
+    <div class="meta">
+      <span class="num" id="num">0</span><span id="numL">of 15<br>questions</span><span class="timer" id="timer" hidden>1:00</span>
+      <div class="heat" id="heatBox"><div class="t"><span>Heat meter</span><span id="heatL">Freezing</span></div><div class="track"><div class="fill" id="heat"><div class="flames"><i style="left:5%;animation-duration:.42s"></i><i style="left:16%;animation-duration:.55s;animation-delay:-.2s"></i><i style="left:27%;animation-duration:.47s;animation-delay:-.1s"></i><i style="left:38%;animation-duration:.6s;animation-delay:-.35s"></i><i style="left:49%;animation-duration:.44s;animation-delay:-.15s"></i><i style="left:60%;animation-duration:.52s;animation-delay:-.3s"></i><i style="left:71%;animation-duration:.46s;animation-delay:-.05s"></i><i style="left:82%;animation-duration:.58s;animation-delay:-.25s"></i><i style="left:93%;animation-duration:.4s;animation-delay:-.12s"></i><b style="left:20%;animation-delay:-.2s"></b><b style="left:45%;animation-delay:-.9s"></b><b style="left:65%;animation-delay:-.5s"></b><b style="left:85%;animation-delay:-1.2s"></b><b style="left:95%;animation-delay:-.7s"></b></div></div><div class="frost"><i style="left:7%;--h:6px;--d:0s"></i><i style="left:18%;--h:9px;--d:0.3s"></i><i style="left:30%;--h:5px;--d:0.1s"></i><i style="left:43%;--h:10px;--d:0.5s"></i><i style="left:56%;--h:6px;--d:0.2s"></i><i style="left:68%;--h:8px;--d:0.4s"></i><i style="left:80%;--h:5px;--d:0.15s"></i><i style="left:92%;--h:9px;--d:0.35s"></i><b style="left:10%;animation-delay:-0.2s;animation-duration:2.6s"></b><b style="left:26%;animation-delay:-1.4s;animation-duration:3.1s"></b><b style="left:41%;animation-delay:-0.7s;animation-duration:2.4s"></b><b style="left:58%;animation-delay:-2.1s;animation-duration:2.9s"></b><b style="left:73%;animation-delay:-1.1s;animation-duration:2.7s"></b><b style="left:88%;animation-delay:-0.4s;animation-duration:3.3s"></b></div></div></div>
+    </div>
+  </section>
+
+  <section class="board" id="board"></section>
+
+  <div class="bar">
+    <form id="form"><input id="q" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" enterkeyhint="send" maxlength="140" placeholder="Ask a yes/no question…"><button class="btn" id="go">Ask</button></form>
+    <div class="hint" id="hint"><span class="hl">Ask yes/no questions. When you know it, just ask "Is it a ___?"</span><span class="hs">Yes/no questions only. Know it? Ask "Is it a ___?"</span></div>
+    <div class="off" id="off">Hoot only lives inside Claude. Open this on claude.ai to play.</div>
+  </div>
+</div>
+
+<div class="sheet" id="end"><div class="card">
+  <h2 id="endH">You got it</h2>
+  <div class="big" id="endName"></div>
+  <div class="rank" id="rank"></div>
+  <div class="stats" id="stats"></div>
+  <div class="btns"><button class="btn alt" id="share">Share</button><button class="btn" id="again">Play random</button></div>
+</div></div>
+
+<div class="sheet" id="log"><div class="card">
+  <h2>Every question so far</h2>
+  <div class="loglist" id="loglist"></div>
+  <button class="btn" style="width:100%" id="logOk">Back</button>
+</div></div>
+
+<div class="sheet" id="arch"><div class="card">
+  <h2>Archive</h2>
+  <div class="tabs"><button id="atPast" class="on">Past puzzles</button><button id="atMine">My games</button></div>
+  <div class="alist" id="alist"></div>
+  <button class="btn" style="width:100%" id="archOk">Back</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const RAW=`penguin|animal|penguins
+giraffe|animal
+octopus|animal
+bat|animal
+honeybee|animal|bee,bees
+shark|animal|great white shark
+platypus|animal
+kangaroo|animal
+snail|animal
+owl|animal
+crocodile|animal|alligator,croc
+chameleon|animal
+jellyfish|animal|jelly fish
+camel|animal
+dolphin|animal
+axolotl|animal
+spider|animal
+horse|animal|pony
+flamingo|animal
+sloth|animal
+elephant|animal
+mosquito|animal
+peacock|animal|peafowl
+hamster|animal
+pizza|food
+sushi|food
+banana|food
+popcorn|food
+honey|food
+taco|food|tacos
+pineapple|food
+egg|food|eggs
+chocolate|food
+coffee|food
+watermelon|food
+garlic|food
+ice cream|food|icecream,gelato
+bread|food
+cheese|food
+lemon|food
+hot sauce|food|chili sauce
+pickle|food|pickles,gherkin
+umbrella|object
+toothbrush|object
+smartphone|object|phone,cell phone,mobile phone,iphone
+guitar|object
+candle|object
+mirror|object
+bicycle|object|bike
+key|object|keys
+pillow|object
+clock|object
+scissors|object
+balloon|object
+book|object
+lightbulb|object|light bulb,bulb
+refrigerator|object|fridge
+headphones|object|earphones
+trampoline|object
+backpack|object|rucksack
+skateboard|object
+microwave|object|microwave oven
+paperclip|object|paper clip
+dice|object|die
+crown|object
+toilet|object
+volcano|nature
+rainbow|nature
+the moon|nature|moon
+the sun|nature|sun
+tornado|nature
+cactus|nature
+snowflake|nature
+lightning|nature
+coral reef|nature|coral
+mushroom|nature|fungus
+desert|nature
+glacier|nature
+cloud|nature|clouds
+diamond|nature
+eclipse|nature|solar eclipse
+mount everest|place|everest
+the eiffel tower|place|eiffel tower
+the pyramids|place|pyramids of giza,great pyramid
+antarctica|place
+venice|place
+the sahara|place|sahara desert,sahara
+hollywood|place
+the north pole|place|north pole
+las vegas|place|vegas
+the amazon rainforest|place|amazon
+an airport|place|airport
+a library|place|library
+a hospital|place|hospital
+albert einstein|person|einstein
+cleopatra|person
+napoleon|person|napoleon bonaparte
+william shakespeare|person|shakespeare
+leonardo da vinci|person|da vinci,leonardo
+marie curie|person|curie
+isaac newton|person|newton
+abraham lincoln|person|lincoln
+mozart|person|wolfgang amadeus mozart
+genghis khan|person
+frida kahlo|person|frida
+nikola tesla|person|tesla
+santa claus|myth|santa,father christmas
+a dragon|myth|dragon,dragons
+a unicorn|myth|unicorn
+a mermaid|myth|mermaid
+a vampire|myth|vampire,dracula
+a ghost|myth|ghost
+bigfoot|myth|sasquatch
+the tooth fairy|myth|tooth fairy
+the internet|idea|internet,the web
+money|idea|cash
+a wedding|idea|wedding
+a birthday party|idea|birthday
+the olympics|idea|olympics,olympic games
+a nightmare|idea|nightmare,bad dream
+gravity|idea
+wifi|idea|wi-fi
+a tattoo|idea|tattoo
+time travel|idea
+tiger|animal
+zebra|animal
+koala|animal|koala bear
+panda|animal|giant panda,pandas
+lobster|animal
+butterfly|animal|butterflies
+eagle|animal|bald eagle
+frog|animal|frogs,toad
+turtle|animal|sea turtle,tortoise
+snake|animal|serpent
+whale|animal|blue whale
+rabbit|animal|bunny
+squirrel|animal
+bear|animal|grizzly bear,grizzly
+wolf|animal|wolves
+parrot|animal
+ant|animal|ants
+seahorse|animal|sea horse
+cow|animal|cattle
+hedgehog|animal
+spaghetti|food|pasta
+hamburger|food|burger,cheeseburger
+french fries|food|fries
+pancake|food|pancakes
+strawberry|food|strawberries
+avocado|food
+donut|food|doughnut,donuts
+cookie|food|cookies
+cupcake|food
+apple|food|apples
+carrot|food|carrots
+corn|food|corn on the cob
+hot dog|food|hotdog
+peanut butter|food
+cereal|food
+ramen|food|noodles
+grapes|food|grape
+marshmallow|food|marshmallows
+cotton candy|food|candy floss
+onion|food|onions
+television|object|tv
+laptop|object|computer
+camera|object
+piano|object
+sunglasses|object|shades
+hammer|object
+ladder|object
+bed|object
+chair|object
+glasses|object|eyeglasses,spectacles
+wallet|object
+toaster|object
+vacuum cleaner|object|vacuum,hoover
+fork|object
+shoe|object|shoes,sneaker,sneakers
+teddy bear|object|teddy
+remote control|object|remote,tv remote
+tent|object
+fan|object|ceiling fan
+car|object|automobile
+the ocean|nature|ocean,sea
+waterfall|nature
+mountain|nature
+river|nature
+earthquake|nature
+the northern lights|nature|northern lights,aurora,aurora borealis
+iceberg|nature
+cave|nature
+tree|nature
+rose|nature|roses
+sunflower|nature
+seashell|nature|shell,sea shell
+quicksand|nature
+hurricane|nature|typhoon,cyclone
+rain|nature
+fog|nature|mist
+a star|nature|star
+comet|nature
+geyser|nature
+island|nature
+the great wall of china|place|great wall,great wall of china
+the statue of liberty|place|statue of liberty
+tokyo|place
+paris|place
+new york|place|new york city,nyc
+the colosseum|place|colosseum,coliseum
+stonehenge|place
+niagara falls|place|niagara
+the grand canyon|place|grand canyon
+hawaii|place
+a zoo|place|zoo
+a school|place|school
+a beach|place|beach
+a museum|place|museum
+a castle|place|castle
+disneyland|place|disney world
+the white house|place|white house
+mars|place|planet mars
+a prison|place|prison,jail
+a gym|place|gym
+michael jackson|person
+elvis presley|person|elvis
+martin luther king jr|person|martin luther king,mlk
+george washington|person
+julius caesar|person|caesar
+queen elizabeth ii|person|queen elizabeth
+charles darwin|person|darwin
+galileo|person|galileo galilei
+vincent van gogh|person|van gogh
+thomas edison|person|edison
+amelia earhart|person|earhart
+walt disney|person
+beethoven|person|ludwig van beethoven
+nelson mandela|person|mandela
+gandhi|person|mahatma gandhi
+christopher columbus|person|columbus
+the wright brothers|person|wright brothers
+neil armstrong|person
+charlie chaplin|person|chaplin
+marilyn monroe|person
+a zombie|myth|zombie,zombies
+a werewolf|myth|werewolf
+a fairy|myth|fairy
+a wizard|myth|wizard
+a witch|myth|witch
+a phoenix|myth|phoenix
+a centaur|myth|centaur
+a cyclops|myth|cyclops
+a genie|myth|genie,djinn
+the easter bunny|myth|easter bunny
+a leprechaun|myth|leprechaun
+the loch ness monster|myth|loch ness monster,nessie
+medusa|myth
+zeus|myth
+thor|myth
+atlantis|myth|lost city of atlantis
+a troll|myth|troll
+pegasus|myth
+the kraken|myth|kraken
+an alien|myth|alien,aliens,ufo
+love|idea
+music|idea
+friendship|idea
+a vacation|idea|vacation,holiday
+christmas|idea|xmas
+halloween|idea
+homework|idea
+a job|idea|job
+sleep|idea
+a dream|idea|dream
+a secret|idea|secret
+a promise|idea|promise
+luck|idea|good luck
+democracy|idea
+electricity|idea
+social media|idea
+a joke|idea|joke
+fear|idea
+happiness|idea|joy
+math|idea|mathematics,maths
+narwhal|animal|narwhals
+pangolin|animal
+capybara|animal
+tardigrade|animal|water bear
+blobfish|animal
+okapi|animal
+mantis shrimp|animal
+aye-aye|animal|aye aye
+star-nosed mole|animal|star nosed mole
+anglerfish|animal|angler fish
+cassowary|animal
+quokka|animal
+komodo dragon|animal
+manatee|animal|sea cow
+armadillo|animal
+tapir|animal
+wombat|animal
+lyrebird|animal|lyre bird
+sugar glider|animal
+hagfish|animal
+kimchi|food
+durian|food
+haggis|food
+escargot|food
+tofu|food
+wasabi|food
+matcha|food|matcha tea
+kombucha|food
+caviar|food
+truffle|food|truffles
+baklava|food
+falafel|food
+pho|food
+tiramisu|food
+sauerkraut|food
+marmite|food
+mochi|food
+poutine|food
+ceviche|food
+fortune cookie|food|fortune cookies
+metronome|object
+abacus|object
+sextant|object
+monocle|object
+kaleidoscope|object
+hourglass|object|sand timer
+stethoscope|object
+typewriter|object
+lava lamp|object
+rubik's cube|object|rubiks cube,rubik cube
+snow globe|object|snowglobe
+pogo stick|object
+harmonica|object
+boomerang|object
+fidget spinner|object
+slinky|object
+periscope|object
+thimble|object
+whoopee cushion|object|whoopie cushion
+gramophone|object|record player,phonograph
+bioluminescence|nature
+stalactite|nature|stalactites
+tumbleweed|nature
+venus flytrap|nature|venus fly trap
+sinkhole|nature|sink hole
+fjord|nature
+tsunami|nature|tidal wave
+avalanche|nature
+amber|nature
+meteorite|nature
+a black hole|nature|black hole
+pumice|nature|pumice stone
+moss|nature
+dew|nature|morning dew
+hailstone|nature|hail
+whirlpool|nature|maelstrom
+petrified wood|nature
+mangrove|nature|mangroves
+lichen|nature
+a nebula|nature|nebula
+machu picchu|place
+petra|place
+chernobyl|place
+area 51|place
+the bermuda triangle|place|bermuda triangle
+easter island|place|rapa nui
+angkor wat|place
+the dead sea|place|dead sea
+pompeii|place
+the louvre|place|louvre
+alcatraz|place
+timbuktu|place
+the mariana trench|place|mariana trench
+transylvania|place
+the vatican|place|vatican city,vatican
+mount fuji|place|fuji
+uluru|place|ayers rock
+the taj mahal|place|taj mahal
+a lighthouse|place|lighthouse
+the parthenon|place|parthenon
+ada lovelace|person|lovelace
+alan turing|person|turing
+harriet tubman|person|tubman
+harry houdini|person|houdini
+rasputin|person
+joan of arc|person
+archimedes|person
+pythagoras|person
+marco polo|person
+sun tzu|person
+confucius|person
+tutankhamun|person|king tut,tut
+nostradamus|person
+florence nightingale|person|nightingale
+frederick douglass|person|douglass
+alexander the great|person
+rosalind franklin|person
+benjamin franklin|person|ben franklin
+pablo picasso|person|picasso
+salvador dali|person|dali
+the minotaur|myth|minotaur
+a kitsune|myth|kitsune
+the chupacabra|myth|chupacabra
+a banshee|myth|banshee
+a golem|myth|golem
+the yeti|myth|yeti,abominable snowman
+a basilisk|myth|basilisk
+a hydra|myth|hydra
+a wendigo|myth|wendigo
+a selkie|myth|selkie
+the mothman|myth|mothman
+anubis|myth
+a sphinx|myth|sphinx
+a griffin|myth|griffin,griffon,gryphon
+a doppelganger|myth|doppelganger
+el dorado|myth
+the holy grail|myth|holy grail
+excalibur|myth
+odin|myth
+a valkyrie|myth|valkyrie
+nostalgia|idea
+deja vu|idea|déjà vu
+procrastination|idea
+irony|idea
+karma|idea
+jet lag|idea|jetlag
+serendipity|idea
+fomo|idea|fear of missing out
+a placebo|idea|placebo,placebo effect
+inflation|idea
+gossip|idea
+boredom|idea
+daylight saving time|idea|daylight savings,daylight saving
+a conspiracy theory|idea|conspiracy theory
+the butterfly effect|idea|butterfly effect
+murphy's law|idea|murphys law
+an echo|idea|echo
+a hangover|idea|hangover
+a paradox|idea|paradox
+an inside joke|idea|inside joke`;
+const CAT={animal:"an animal",food:"a food",object:"an object",nature:"something from nature",place:"a place",person:"a real person",myth:"from myth & legend",idea:"a concept"};
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,"").replace(/\b(a|an|the)\b/g,"").replace(/\s+/g," ").trim().replace(/s$/,"");
+const POOL=RAW.trim().split("\n").map(l=>{const[n,c,a]=l.split("|");return{name:n.replace(/^(a|an|the) /,""),full:n,cat:c,alias:[n,...(a?a.split(","):[])].map(norm)}});
+const MAX=15;
+const LBL={YES:"IS",NO:"NOT",SORTOF:"KINDA",UNKNOWN:"UNSURE",GUESS:"NOT IT"};
+const TAG={YES:"YES",NO:"NO",SORTOF:"KINDA",UNKNOWN:"UNSURE",GUESS:"MISS",INVALID:"DIDN'T COUNT"};
+const COL={YES:"var(--yes)",NO:"var(--no)",SORTOF:"var(--mid)",UNKNOWN:"var(--mute)",GUESS:"var(--miss)",INVALID:"var(--miss)"};
+const SQ={YES:"🟩",NO:"⬛",SORTOF:"🟨",UNKNOWN:"⬜",GUESS:"🟥"};
+const OPEN=["I'm thinking of something. Clearly, you aren't.","Oh good, a mouse wants to play. Go on, squeak.","Fifteen questions. For you I'd recommend forty.","I'm the wisest bird alive and you're... here. Ask.","You have the focus of a phone at 1% battery. Begin.","Hoo let you in? Fine. Ask your little questions.","I've seen goldfish with better follow-through. Prove me wrong.","Go ahead. I cleared my whole night for this disappointment.","Ask away. I'll try not to yawn on the first one.","A pigeon beat me at this once. You won't.","Please don't ask if it's alive first. Everyone asks if it's alive first.","You look like someone who loses to CAPTCHAs. Let's begin.","I picked something easy. Out of pity. Mostly pity.","Ready when you are. Which, judging by you, is never.","I can turn my head almost all the way around. You can't turn this game around.","New round, same tiny brain across from me. Ask.","I've hunted mice smarter than your last guess. Start fresh.","Think before you type. Just this once. For me.","Every night I hope for a worthy opponent. Every night, you show up.","Let's get this over with. I have a forest to judge.","The answer is obvious. To me. Good luck to you.","Fifteen questions. Spend them better than your paycheck.","Ask like your dignity depends on it. Because it does.","Hoo's ready to embarrass themselves? Oh. It's you.","I'd say good luck, but luck can't fix this.","Go on. Ask something a moth wouldn't.","I'm already bored and you haven't typed anything.","My last player cried. No pressure.","Fresh puzzle. Fresh chance to disappoint me.","Let's see if your brain loads faster than your Wi-Fi.","Welcome back. I was hoping you'd forgotten the way.","Ask your questions. I'll pretend to be impressed later.","A sloth would've started by now. Just saying.","I'm holding a secret. You're holding... a phone, I guess.","Some players think. You could try that.","Let's play. Try not to ask 'is it a thing?' this time.","I've got all night. Owl joke. You get it. Probably not.","Ready to lose to a bird? Again?","Your move, mouse. Make it count. Or don't. You usually don't.","I've seen better strategy from a raccoon in a dumpster."];
+const WINS=["No. NO. A mouse outwitted an owl. I'm molting from shame.","Fine. You got it. Don't tell the other owls.","Ugh. Even a broken clock is right twice a day.","How?! You've been wrong all night!","Lucky guess. I'm choosing to believe that was a lucky guess.","I'll be up all night thinking about this. Thanks a lot.","Correct. Disgusting. Congratulations, I guess.","Who taught you that? Name names.","I'd clap, but wings.","That hurt more than flying into a window.","You got it. Enjoy it. It won't happen again.","Even a squirrel finds a nut eventually.","Well. The pigeon's crown is yours tonight.","Correct. I need to go stare at the moon for a while.","Alright, alright. Stop smiling at the screen.","I demand a recount.","Fine. Take your little victory and scurry off.","You won. I'm going to go sulk on a branch.","Okay, who's feeding you answers? Blink twice.","I'm not mad. I'm just... disappointed in me.","A win? From you? Mark the calendar.","Correct. My feathers literally fell out.","You got it. Don't get used to it.","Ugh, fine. Even a pigeon wins at chess sometimes.","Correct. I'm telling everyone it was a fluke."];
+const LOSES=[s=>`It was ${s}. Obviously. A Magic 8-Ball would've gotten it.`,s=>`It was ${s}. I've seen moths find lamps faster.`,s=>`It was ${s}. Fifteen questions, zero chance.`,s=>`The answer was ${s}. Go sit in the corner with the goldfish.`,s=>`It was ${s}. Your questions had the energy of a reply-all.`,s=>`It was ${s}, you mouse. It was right there.`,s=>`It was ${s}. I'd explain it, but I charge by the hour.`,s=>`It was ${s}. Even autocorrect would've guessed that.`,s=>`It was ${s}. A dog chasing its tail covers more ground.`,s=>`Out of questions. It was ${s}. Hoo's surprised? Not me.`,s=>`It was ${s}. Write it down. Then frame your failure.`,s=>`It was ${s}. I'm telling every owl in this forest.`,s=>`It was ${s}. Your strategy was a headless chicken.`,s=>`It was ${s}. I'll alert the pigeons. They'll be thrilled.`,s=>`It was ${s}. Better luck tomorrow. You'll need lots.`,s=>`It was ${s}. I'm screenshotting this for the owl group chat.`,s=>`It was ${s}. A hamster on a wheel gets further.`,s=>`It was ${s}. Even your toaster would've guessed that.`,s=>`It was ${s}. That was like watching someone lose to a CAPTCHA.`,s=>`It was ${s}. I'd say nice try, but I don't lie.`,s=>`It was ${s}. Your questions wandered like a lost tourist.`,s=>`It was ${s}. A goldfish would've remembered your clues.`,s=>`It was ${s}. Go tell your group project you carried nothing.`,s=>`It was ${s}. Rest your brain. It earned nothing, but rest it.`,s=>`It was ${s}. Hoo's the wise one? Still me.`];
+const WON=["You already beat me today. Don't let it go to your tiny head.","You won today. Stop lingering, it's weird.","Yes, yes, you won. Go outside.","Back to gloat? Try Random and lose like a normal mouse.","You beat me once. Don't make it your personality.","Today's done. Unlike your bragging, apparently.","Still here? The trophy doesn't come with snacks.","Come back tomorrow. I'll be sharper. You won't.","One win and you're hovering. Typical.","I've already forgotten your win. Try Random.","You won. We get it. The forest gets it.","Back again? The win doesn't get bigger if you stare.","Yes, champion. Now leave me to my mice.","Your win is old news. Like, hours old.","Don't you have a Random round to lose?","You peaked today. It's all downhill from here.","Still basking? Even lizards know when to stop.","One correct answer and you think you're an owl.","Come back tomorrow so I can get my revenge.","You won. I'm over it. I'm totally over it."];
+const LOST=[s=>`It was ${s}. Come back tomorrow.`,s=>`It was ${s}. Go study. Come back tomorrow.`,s=>`Still ${s}. Staring won't change it.`,s=>`It was ${s}. Tomorrow's a new chance to disappoint me.`,s=>`It was ${s}. Try Random. Lose somewhere new.`,s=>`It's still ${s}. I checked. Twice.`,s=>`It was ${s}. Sleep on it. Literally, please.`,s=>`The answer was ${s}. Moving on.`,s=>`It was ${s}. I'm framing your question log.`,s=>`It was ${s}. Even the fireflies figured it out.`,s=>`It was ${s}. Reloading won't change history.`,s=>`Still ${s}. It's not going to become your guess.`,s=>`It was ${s}. Let it go. Try Random.`,s=>`It was ${s}. The squirrels are still laughing.`,s=>`It was ${s}. Tomorrow, try thinking first.`,s=>`It was ${s}. I'll remember this longer than you will.`,s=>`It was ${s}. Your loss is still loading. Forever.`,s=>`It was ${s}. Come back when you've had a nap.`,s=>`It was ${s}. You're like a moth returning to the same lamp.`,s=>`It was ${s}. Today's over. Your dignity left hours ago.`];
+const ERRS=["You bored me to sleep. Ask that again, slower.","I blinked. Long blink. Ask again.","A moth flew by. Lost my train of thought. Again?","I was busy coughing up a pellet. Repeat that.","My feathers ruffled the signal. Try again.","I didn't catch that. Probably for the best. Again?","Hold on, I was judging someone else. Ask again.","The forest Wi-Fi is worse than your questions. Retry.","Hoo said that? Say it again.","Nope, lost it. Ask once more, with feeling.","I was mid-hoot. Ask again.","Sorry, a mouse ran by. Priorities. Again?","My brain buffered. Ask again before yours does.","Something glitched. Not me, obviously. Retry.","That got lost in the trees. One more time.","I turned my head and missed it. Again.","Static in the forest. Repeat yourself, mouse.","I was preening. Ask again.","That question vanished. Honestly, maybe a sign.","Hmm? I zoned out. Probably your fault. Ask again."];
+const INVALIDS=["That's not a yes/no question and you know it.","Yes or no. Two options. You found a third.","I don't do essay questions. Try again.","Nice try. I'm not spelling it out for you.","That's not a question, that's a cry for help.","Even a parrot knows the rules better.","Rephrase. Use the yes/no part of your brain.","I answer yes or no. Not whatever that was.","Fishing for hints? I'm the one who catches the fish here.","Cute. No. Ask a real question.","That's a statement. I needed a question.","Yes/no questions only. It's in the name. Sort of.","Nice attempt at cheating. Truly adorable.","I'm an owl, not a search engine.","No hints. Not even if you ask nicely.","That's not how this works, mouse.","Wow. Rules exist, you know.","I'm not answering that. Pick a real yes/no.","What was that? Try English. Then a question.","Clever. Not clever enough. Try again."];
+const NEXTS=["Next.","Moving on. Slowly, apparently.","Is that it? Next.","Hmm. Sure. Next.","Riveting. Next.","Wow. Next one.","Okay. I've had better.","Noted. Barely.","Sure. Whatever. Next.","Thrilling. Truly. Next.","Mm-hmm. Keep going.","Okay, mouse. Next.","I've heard worse. Not much worse.","Fine. Next question.","Next. Please make it better.","Uh huh. Carry on.","Got it. Unfortunately.","That's one way to waste a turn."];
+const MUTE=["Muted. Hoot is judging you silently.","Fine. I'll roll my eyes quietly.","Silence. Like your brain during question 3.","Muted. My contempt remains at full volume.","Quiet mode. I'll glare instead.","Silenced? Bold move for a mouse.","Fine. I'll mock you in my head.","Muted. You can't handle the hoots.","Shh. I'm judging in silence now.","No sound. Still disappointed.","Muted. The forest thanks you.","Fine. Pretend I'm saying something nice.","Muted. My eyes will do the talking.","Silence suits you. Suits your questions too."];
+const UNMUTE=["Hoot can talk again. Unfortunately.","I'm back. Did you miss being insulted out loud?","Sound on. Brace yourself.","Ah, you want to hear me. Smartest move you've made.","Unmuted. Hoo missed me?","Back on. Let the roasting resume.","You turned me on? Brave. Or foolish.","Volume up. Dignity down.","I knew you'd miss my voice.","Sound's back. So is my disappointment.","Ready to be roasted in surround sound?","Unmuted. Hold onto something.","Oh good, an audience.","My voice is back. Your excuses aren't."];
+const TOPEN=["One minute. The clock starts when you type. Tick tock, mouse.","Timed round. Think fast. Oh wait, that's your weakness.","You get one minute. I've seen snails solve faster.","Clock's ready. Your brain, apparently, is not. Type to begin.","Speed round. Try not to panic like a pigeon in traffic."];
+const TIMEOUTS=[s=>`Time's up! It was ${s}. Tick tock, mouse.`,s=>`Buzzer! It was ${s}. A sloth would've beaten that clock.`,s=>`Out of time. It was ${s}. Your brain buffered the whole round.`,s=>`Time's up. It was ${s}. Even the snail finished first.`,s=>`Ding ding. It was ${s}. Speed is clearly not your thing.`,s=>`Clock wins. It was ${s}. I'd say hurry next time, but I know you.`];
+const T30=["30 seconds left. Hurry, mouse.","Half a minute. Panic responsibly.","30 seconds. The sand is running out."];
+const T10=["10 seconds! Panic accordingly.","TEN SECONDS. Type faster, mouse!","10 seconds. This is going great for you."];
+const TLIM=60;
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const RANKS=[[3,"Honorary Owl"],[5,"Suspiciously Clever"],[8,"Adequate, I Suppose"],[11,"Slow Learner"],[13,"Mouse Brain"],[15,"Pity Win"]];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* shuffle-bag: every line plays once before any repeats, remembered across visits */
+function L(k,arr,...a){let b=store.get("bag-"+k,[]).filter(i=>i<arr.length);if(!b.length){b=[...arr.keys()];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}}
+ const i=b.pop();store.set("bag-"+k,b);const x=arr[i];return typeof x==="function"?x(...a):x}
+
+/* ---------- owl sounds (synthesized, no files) ---------- */
+let AC=null,sound=store.get("ra2-sound",true);
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch{return null}}if(AC.state==="suspended")AC.resume();return AC}
+const OWLV=.75,AMBV=.6,DAYV=.5;
+/* master bus: everything (owl + ambience) goes through a gentle leveller and a final limiter,
+   so quiet and loud sounds land at a more even, consistent volume */
+function busOut(){if(busOut.n&&busOut.ctx===AC)return busOut.n;const a=AC;
+ const lev=a.createDynamicsCompressor();lev.threshold.value=-26;lev.knee.value=18;lev.ratio.value=3.5;lev.attack.value=.01;lev.release.value=.35;
+ const mk=a.createGain();mk.gain.value=1.25;
+ const lim=a.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.1;
+ lev.connect(mk);mk.connect(lim);lim.connect(a.destination);busOut.n=lev;busOut.ctx=AC;return lev}
+/* Hoot's voice bus: punchy compressor + a forest echo so every hoot carries */
+function owlOut(){if(owlOut.n&&owlOut.ctx===AC)return owlOut.n;const a=AC,R=Math.random;
+ const comp=a.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=10;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.25;
+ const mk=a.createGain();mk.gain.value=1.35;comp.connect(mk);mk.connect(busOut());
+ const inG=a.createGain();inG.connect(comp);
+ const len=Math.floor(a.sampleRate*2.6),ir=a.createBuffer(2,len,a.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(R()*2-1)*Math.pow(1-i/len,3.4)*.55;
+  [[.11,.5],[.23,.32],[.38,.2],[.55,.12]].forEach(([s,v])=>{const k=Math.floor((s+ch*.017)*a.sampleRate);for(let j=0;j<400;j++)d[k+j]+=(R()*2-1)*v*(1-j/400)})}
+ const cv=a.createConvolver();cv.buffer=ir;const wet=a.createGain();wet.gain.value=.3;inG.connect(cv);cv.connect(wet);wet.connect(comp);
+ owlOut.n=inG;owlOut.ctx=AC;return inG}
+/* a real-sounding hoot: deep breathy fundamental with harmonics, an 'h' scoop at the start, a sub for chest, soft vibrato */
+const PITCH=.82;
+function noiseBuf(){const a=AC;if(noiseBuf.b&&noiseBuf.ctx===a)return noiseBuf.b;const b=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noiseBuf.b=b;noiseBuf.ctx=a;return b}
+function hoo(t,f0,f1,dur,vol=.32){vol=(.32+(vol-.32)*.35)*OWLV;f0*=PITCH;f1*=PITCH;const a=AC,out=owlOut(),g=a.createGain(),lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1500;lp.Q.value=.9;
+ const lf=a.createOscillator(),lg=a.createGain();lf.frequency.value=5.2;lg.gain.value=f0*.012;lf.connect(lg);
+ const oscs=[[1,1],[2,.22],[3,.07],[.5,.18]].map(([m,v])=>{const o=a.createOscillator(),og=a.createGain(),vg=a.createGain();o.type="sine";og.gain.value=v;
+  o.frequency.setValueAtTime(f0*m*.88,t);o.frequency.exponentialRampToValueAtTime(f0*m,t+.055);o.frequency.exponentialRampToValueAtTime(f1*m,t+dur);
+  vg.gain.value=m;lg.connect(vg);vg.connect(o.frequency);o.connect(og);og.connect(lp);return o});
+ const ns=a.createBufferSource();ns.buffer=noiseBuf();ns.loop=true;const nf=a.createBiquadFilter();nf.type="bandpass";nf.frequency.value=f0*2.3;nf.Q.value=2.2;const ngn=a.createGain();ngn.gain.value=.06;ns.connect(nf);nf.connect(ngn);ngn.connect(lp);
+ const atk=Math.min(.07,dur*.3);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+atk);g.gain.setValueAtTime(vol,t+dur*.62);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.05);
+ lp.connect(g);g.connect(out);
+ [...oscs,lf,ns].forEach(x=>{x.start(t);x.stop(t+dur+.1)})}
+function screech(t,dur=.4){const a=AC;
+ const s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf();s.loop=true;bp.type="bandpass";bp.Q.value=6;bp.frequency.setValueAtTime(3200,t);bp.frequency.exponentialRampToValueAtTime(1800,t+dur);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3*OWLV,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(bp);bp.connect(g);g.connect(owlOut());s.start(t);s.stop(t+dur)}
+const CALLS={
+ YES:t=>{hoo(t,380,420,.2);hoo(t+.26,470,520,.36)},
+ NO:t=>{hoo(t,450,380,.3);hoo(t+.4,400,310,.5)},
+ SORTOF:t=>{hoo(t,400,470,.22);hoo(t+.28,430,380,.22);hoo(t+.56,410,500,.3)},
+ UNKNOWN:t=>{hoo(t,420,395,.4)},
+ GUESS:t=>{[0,.17,.34].forEach((d,i)=>hoo(t+d,480-i*25,450-i*25,.13,.28));hoo(t+.55,420,300,.5)},
+ INVALID:t=>{screech(t,.42)},
+ win:t=>{hoo(t,600,280,1.2,.4);screech(t+1.1,.35);hoo(t+1.55,380,300,.5,.3)},
+ /* the classic great-horned rhythm: hoo... h'hoo-hoo... hoooo... hoo */
+ lose:t=>{hoo(t,440,430,.3,.36);hoo(t+.5,460,455,.12,.3);hoo(t+.66,470,460,.2,.34);hoo(t+1.02,450,400,.7,.38);hoo(t+1.9,430,405,.4,.34)}
+};
+/* light haptics on phones that support it */
+const HAP={YES:[14],NO:[10],SORTOF:[8,30,8],UNKNOWN:[8],GUESS:[10,40,10],INVALID:[30],win:[20,60,20,60,40],lose:[70]};
+function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch{}}
+function owl(k){if(HAP[k])buzz(HAP[k]);if(!sound||!CALLS[k])return;const a=ac();if(!a)return;try{CALLS[k](a.currentTime+.05)}catch{}}
+
+/* ---------- night ambience: soft breeze, crickets, a distant frog ---------- */
+let amb=null;
+function startAmb(){if(amb||!sound)return;const a=ac();if(!a)return;
+ try{
+  const R=Math.random,master=a.createGain();master.gain.setValueAtTime(0,a.currentTime);master.gain.linearRampToValueAtTime(AMBV,a.currentTime+4);master.connect(busOut());
+  const D=window.__day||0,nightG=a.createGain(),dayG=a.createGain();nightG.gain.value=1-D;dayG.gain.value=D*DAYV;nightG.connect(master);dayG.connect(master);
+  const pan=(v,dest=nightG)=>{if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=v;p.connect(dest);return p}return dest};
+  const birdPans=[-.8,-.5,-.2,.2,.5,.8].map(v=>pan(v,dayG));
+  /* breeze: looping brown noise through a slowly wandering low-pass */
+  const len=a.sampleRate*6,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);let l=0;for(let i=0;i<len;i++){l=(l+.02*(R()*2-1))/1.02;d[i]=l*3.5}
+  const src=a.createBufferSource();src.buffer=buf;src.loop=true;const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=380;const wg=a.createGain();wg.gain.value=.045;
+  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.06;lg.gain.value=160;lfo.connect(lg);lg.connect(lp.frequency);
+  src.connect(lp);lp.connect(wg);wg.connect(master);src.start();lfo.start();
+  /* daytime insects: a soft pulsing cicada/meadow hum (filtered noise, amplitude-wobbled) */
+  const wb=a.createBuffer(1,a.sampleRate*3,a.sampleRate),wd=wb.getChannelData(0);for(let i=0;i<wd.length;i++)wd[i]=(R()*2-1)*.5;
+  const cz=a.createBufferSource();cz.buffer=wb;cz.loop=true;
+  const czHp=a.createBiquadFilter();czHp.type="highpass";czHp.frequency.value=3000;
+  const czBp=a.createBiquadFilter();czBp.type="bandpass";czBp.frequency.value=5200;czBp.Q.value=4;
+  const czG=a.createGain();czG.gain.value=.0;const czAM=a.createOscillator(),czAMg=a.createGain();czAM.frequency.value=38;czAMg.gain.value=.5;czAM.connect(czAMg);czAMg.connect(czG.gain);
+  const czLvl=a.createGain();czLvl.gain.value=.55;const czSw=a.createOscillator(),czSwg=a.createGain();czSw.frequency.value=.09;czSwg.gain.value=.35;czSw.connect(czSwg);czSwg.connect(czLvl.gain);
+  const czOut=pan(.35,dayG);cz.connect(czHp);czHp.connect(czBp);czBp.connect(czG);czG.connect(czLvl);czLvl.connect(czOut);cz.start();czAM.start();czSw.start();
+  /* morning birds: a few different songs, scattered around the stereo field */
+  const note=(t,f0,f1,dur,v,out,type="sine")=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.012,dur*.3));g.gain.setValueAtTime(v,t+dur*.6);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)};
+  const SONGS=[
+   (t,o)=>{let s=t;const n=4+Math.floor(R()*4);for(let i=0;i<n;i++){const f=2200+R()*1200,d=.08+R()*.08;note(s,f,f*(R()<.5?1.25:.8),d,.03,o);s+=d+.04+R()*.05}},            /* warbler */
+   (t,o)=>{const f=4300+R()*600,n=10+Math.floor(R()*12);for(let i=0;i<n;i++)note(t+i*.045,f,f*.92,.03,.022,o)},                                                   /* sparrow trill */
+   (t,o)=>{const f=3700+R()*300;note(t,f,f,.28,.028,o);note(t+.36,f*.86,f*.84,.32,.028,o)},                                                                         /* fee-bee whistle */
+   (t,o)=>{const k=1+Math.floor(R()*3);for(let i=0;i<k;i++)note(t+i*.14,6200,3400,.04,.03,o)},                                                                       /* chip calls */
+   (t,o)=>{note(t,1800,2600,.12,.026,o);note(t+.16,2600,2000,.1,.026,o);note(t+.3,2200,3200,.18,.026,o)}                                                             /* robin-ish */
+  ];
+  let birdT=a.currentTime+.8;
+  /* occasional bumblebee drifting past */
+  let beeT=a.currentTime+5+R()*8;
+  const bee=t=>{const o=a.createOscillator(),lf=a.createOscillator(),lg=a.createGain(),lp=a.createBiquadFilter(),g=a.createGain(),p=a.createStereoPanner?a.createStereoPanner():null,dur=2.2+R()*1.5;
+   o.type="sawtooth";o.frequency.value=180+R()*60;lf.frequency.value=7;lg.gain.value=9;lf.connect(lg);lg.connect(o.frequency);lp.type="lowpass";lp.frequency.value=700;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.018,t+dur*.45);g.gain.linearRampToValueAtTime(0,t+dur);
+   o.connect(lp);lp.connect(g);if(p){const dir=R()<.5?-1:1;p.pan.setValueAtTime(-.8*dir,t);p.pan.linearRampToValueAtTime(.8*dir,t+dur);g.connect(p);p.connect(dayG)}else g.connect(dayG);
+   [o,lf].forEach(x=>{x.start(t);x.stop(t+dur+.05)});if(p)setTimeout(()=>{try{p.disconnect()}catch{}},(t-a.currentTime+dur+.5)*1000)};
+  /* crickets: short pulse trains, each cricket with its own pitch, rhythm and side */
+  const crickets=[{f:4400,p:.72,n:3,v:.011,out:pan(-.6)},{f:4950,p:.93,n:4,v:.008,out:pan(.5)},{f:3900,p:1.25,n:2,v:.006,out:pan(.1)}].map(c=>({...c,t:a.currentTime+.5+R()*1.5}));
+  const chirp=(c,t)=>{const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=c.f*(1+(R()-.5)*.01);g.gain.setValueAtTime(0,t);
+   for(let i=0;i<c.n;i++){const s=t+i*.032;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(c.v,s+.004);g.gain.linearRampToValueAtTime(0,s+.02)}
+   o.connect(g);g.connect(c.out);o.start(t);o.stop(t+c.n*.032+.03)};
+  /* distant frog: a couple of low, soft ribbits now and then */
+  let frogT=a.currentTime+6+R()*8;const fOut=pan(-.2);
+  const frog=t=>{const k=1+Math.floor(R()*2);for(let i=0;i<=k;i++){const s=t+i*.28,o=a.createOscillator(),bp=a.createBiquadFilter(),g=a.createGain();o.type="sawtooth";o.frequency.setValueAtTime(140,s);o.frequency.exponentialRampToValueAtTime(95,s+.16);
+   bp.type="bandpass";bp.frequency.value=420;bp.Q.value=3;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.035,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.18);o.connect(bp);bp.connect(g);g.connect(fOut);o.start(s);o.stop(s+.2)}};
+  const timer=setInterval(()=>{const now=a.currentTime,ahead=now+.6,day=window.__day||0;
+   crickets.forEach(c=>{if(c.t<now)c.t=now+.05;while(c.t<ahead){if(day<.97)chirp(c,c.t);c.t+=c.p*(.92+R()*.16);if(R()<.06)c.t+=2+R()*4}});
+   if(frogT<ahead){if(day<.9)frog(Math.max(frogT,now+.05));frogT=now+9+R()*14}
+   if(birdT<ahead){if(day>.03){pick(SONGS)(Math.max(birdT,now+.05),pick(birdPans))}birdT=now+(day>.6?.7:1.6)+R()*(day>.6?2:4)}
+   if(beeT<ahead){if(day>.4)bee(Math.max(beeT,now+.05));beeT=now+10+R()*15}},250);
+  amb={master,src,lfo,timer,nightG,dayG,extra:[cz,czAM,czSw]};
+ }catch{amb=null}}
+function stopAmb(){if(!amb||!AC)return;const x=amb;amb=null;clearInterval(x.timer);const t=AC.currentTime;x.master.gain.cancelScheduledValues(t);x.master.gain.setValueAtTime(x.master.gain.value,t);x.master.gain.linearRampToValueAtTime(0,t+.8);
+ setTimeout(()=>{try{x.src.stop();x.lfo.stop();x.extra.forEach(n=>n.stop());x.master.disconnect()}catch{}},1000)}
+/* crossfade night creatures into morning birds and insects as the sky brightens */
+window.ambDay=function(d){window.__day=d;if(!amb||!AC)return;const t=AC.currentTime;amb.nightG.gain.setTargetAtTime(1-d,t,.8);amb.dayG.gain.setTargetAtTime(d*DAYV,t,.8)};
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{if(sound)startAmb()}));
+document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("bg-hidden",document.hidden);if(!AC)return;document.hidden?AC.suspend():AC.resume()});
+
+/* ---------- Vex's face ---------- */
+const MOOD={
+ idle:{b:[56,82,88,80,112,74,144,66],m:"M82 140 Q104 150 124 134",l:.3,p:[0,1]},
+ think:{b:[56,76,88,72,112,72,144,76],m:"M96 144 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",l:0,p:[6,-7]},
+ YES:{b:[56,74,88,68,112,68,144,74],m:"M80 134 Q102 162 124 134 Z",l:0,p:[0,2]},
+ NO:{b:[56,84,88,84,112,78,144,70],m:"M80 144 Q106 150 126 132",l:.5,p:[-5,3]},
+ SORTOF:{b:[56,78,88,80,112,80,144,78],m:"M80 142 q11 -9 22 0 t22 0",l:.2,p:[-6,0]},
+ UNKNOWN:{b:[56,80,88,76,112,76,144,80],m:"M86 142 L118 142",l:.15,p:[6,0]},
+ INVALID:{b:[56,76,88,82,112,82,144,76],m:"M86 145 L120 141",l:.55,p:[0,-9]},
+ win:{b:[56,66,88,62,112,62,144,66],m:"M102 130 a12 15 0 1 0 0.1 0 Z",l:0,p:[0,0]},
+ lose:{b:[56,78,88,72,112,72,144,78],m:"M74 130 Q102 172 130 130 Z",l:.45,p:[0,-4]}
+};
+let mood="idle";
+function face(k){mood=k;const f=MOOD[k];const[a,b,c,d,e,g,h,i]=f.b;
+ $("bL").setAttribute("x1",a);$("bL").setAttribute("y1",b);$("bL").setAttribute("x2",c);$("bL").setAttribute("y2",d);
+ $("bR").setAttribute("x1",e);$("bR").setAttribute("y1",g);$("bR").setAttribute("x2",h);$("bR").setAttribute("y2",i);
+ $("m").setAttribute("d",f.m);$("m").setAttribute("fill",/Z$/.test(f.m)||k==="think"?"#f3e3c6":"none");
+ lid(f.l);$("pL").setAttribute("cx",74+f.p[0]);$("pL").setAttribute("cy",102+f.p[1]);$("pR").setAttribute("cx",126+f.p[0]);$("pR").setAttribute("cy",102+f.p[1]);faceTilt(k);}
+function lid(v){const t=`scaleY(${Math.max(0,Math.min(1,v))})`;$("lL").style.transform=t;$("lR").style.transform=t}
+/* head tilt / perk-up for some moods (GPU-friendly rotate) */
+function faceTilt(k){const vx=document.querySelector(".vextilt")||document.querySelector(".vex");if(!vx)return;vx.classList.toggle("tilt",k==="think"||k==="UNKNOWN");vx.classList.toggle("perk",k==="YES"||k==="win"||k==="surprised")}
+/* natural blinking: random gaps, the odd double-blink, skipped while thinking or in a hidden tab */
+function blink(){if(mood!=="think"&&!document.hidden){lid(1);setTimeout(()=>lid(MOOD[mood].l),150);if(Math.random()<.2)setTimeout(()=>{lid(1);setTimeout(()=>lid(MOOD[mood].l),140)},360)}setTimeout(blink,2600+Math.random()*3600)}
+setTimeout(blink,1800);
+
+/* ---------- poke the owl ---------- */
+const POKES={
+ smug:["Yes, I'm majestic. You may stop touching.","Personal space. Look it up.","Careful. These feathers cost more than your brain.","Poking me won't give you hints.","Do I look like a stress ball?","Hands off the merchandise.","Hoo said you could touch me?","That tickled. Don't do it again.","I bite. Well, beak.","Wow. Bold move for a mouse."],
+ surprised:["Hey! Warn a bird first!","Whoa! Hoo goes there?","Excuse me?!","I nearly fell off my branch!","Did you just boop me?","Ack! Cold fingers!","You startled me. Rude.","Was that a poke? On an OWL?"],
+ annoyed:["Stop that.","Ask a question instead of poking me.","I'm not a button. Well. Technically.","Touch the text box, not me.","That's not how you play.","Poke me again and see what happens.","My patience is thinner than your strategy.","Seriously?"],
+ sleepy:["Mmh... five more minutes...","Shh. I was resting my eyes.","Hoo... what... huh?","Wake me when you ask something smart.","I'm nocturnal, not on-call.","Zzz... oh. It's you. Ugh."],
+ flustered:["Stop, you'll ruffle my feathers!","Not the face! Not the face!","I just preened!","Ugh, now I have to re-fluff.","Do you poke all your game hosts?","This is harassment. Avian harassment."]
+};
+const ANGRY=["THAT'S IT. NO MORE POKING.","I WILL COUGH UP A PELLET ON YOU.","Do NOT test me, mouse!","One more poke and I'm calling the hawks.","HOO DO YOU THINK YOU ARE?!","My talons are SHARP and my patience is GONE.","STOP. POKING. THE. OWL.","I've eaten things for less.","You've awakened the night terror.","I am FURIOUS. Feathers everywhere.","Keep clicking. See what happens. I DARE you.","This is why owls hunt at night. No witnesses."];
+Object.assign(MOOD,{smug:{...MOOD.idle,l:.45,p:[3,1]},surprised:{...MOOD.idle,l:0,p:[0,0]},annoyed:{...MOOD.idle,l:.5,p:[-4,2]},sleepy:{...MOOD.idle,l:.75,p:[0,4]},flustered:{...MOOD.idle,l:.1,p:[6,-3]},angry:{...MOOD.idle,l:.42,p:[0,2]}});
+const PCALL={smug:t=>{hoo(t,430,470,.18);hoo(t+.22,470,440,.25)},surprised:t=>{hoo(t,520,640,.16,.3);hoo(t+.2,600,560,.12,.22)},annoyed:t=>hoo(t,390,320,.4),sleepy:t=>hoo(t,360,290,.7,.18),flustered:t=>{[0,.12,.24,.36].forEach((d,i)=>hoo(t+d,450+(i%2)*60,430+(i%2)*60,.1,.22))}};
+function growl(t){const a=AC,o=a.createOscillator(),lf=a.createOscillator(),lg=a.createGain(),lp=a.createBiquadFilter(),g=a.createGain();o.type="sawtooth";o.frequency.setValueAtTime(170,t);o.frequency.linearRampToValueAtTime(115,t+.6);
+ lf.frequency.value=22;lg.gain.value=18;lf.connect(lg);lg.connect(o.frequency);lp.type="lowpass";lp.frequency.value=900;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.11*OWLV,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+.65);o.connect(lp);lp.connect(g);g.connect(owlOut());[o,lf].forEach(x=>{x.start(t);x.stop(t+.7)})}
+function angryNoise(lvl){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+.03;
+ try{screech(t,.3+Math.min(lvl,3)*.08);growl(t+.2);hoo(t+.75,520,380,.18,.35);hoo(t+.95,500,340,.22,.35);if(lvl>=3)screech(t+1.25,.45)}catch{}}
+function pokeNoise(k){if(!sound)return;const a=ac();if(!a)return;try{PCALL[k](a.currentTime+.03)}catch{}}
+function setIris(c,r){document.querySelectorAll(".vex .iris").forEach(e=>e.setAttribute("fill",c));$("pL").setAttribute("r",r);$("pR").setAttribute("r",r)}
+let taps=[],angryUntil=0,angryLvl=0,pokeT=null,preMood=null,lastPoke="";
+function poke(){
+ const now=Date.now(),svg=document.querySelector(".vexpose")||document.querySelector(".vex");taps=taps.filter(t=>now-t<3000);taps.push(now);
+ const angry=taps.length>=12||now<angryUntil;let k;
+ if(angry){angryLvl=now<angryUntil?angryLvl+1:1;angryUntil=now+4000;k="angry";svg.classList.remove("rage","poked");void svg.getBoundingClientRect();svg.classList.add("rage");setIris("#e2412f",5);angryNoise(angryLvl);buzz([40,30,40,30,60])}
+ else{const ks=Object.keys(POKES).filter(x=>x!==lastPoke);k=pick(ks);lastPoke=k;svg.classList.remove("poked");void svg.getBoundingClientRect();svg.classList.add("poked");pokeNoise(k);buzz(8)}
+ if(!busy){if(preMood===null)preMood=mood;face(k);say(angry?L("angry",ANGRY):L("poke-"+k,POKES[k]))}
+ clearTimeout(pokeT);pokeT=setTimeout(()=>{setIris("#f6b81c",9);svg.classList.remove("rage");angryLvl=0;
+  if(!busy&&(mood in POKES||mood==="angry")){const back=preMood&&MOOD[preMood]&&!(preMood in POKES)&&preMood!=="angry"&&preMood!=="think"?preMood:"idle";face(back)}preMood=null},angry?4000:2200)}
+{const vx=document.querySelector(".vex");vx.setAttribute("tabindex","0");vx.setAttribute("role","button");vx.addEventListener("click",poke);vx.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();poke()}})}
+
+/* ---------- daily seed ---------- */
+/* daily order: the original 124 keep their exact shuffled order (so past/today's puzzles don't change); words added later are shuffled in after them */
+const shuf=(from,to,seed)=>{let s=seed;const r=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const a=[];for(let i=from;i<to;i++)a.push(i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* daily order: puzzle #1 stays exactly as it was; every later day draws from the whole pool (easy and niche mixed) */
+const NICHE0=284;
+const first=shuf(0,124,1337)[0];
+const order=[first,...shuf(0,POOL.length,7331).filter(i=>i!==first)];
+const now=new Date();const dayNum=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,10,25))/864e5);
+const dailyIdx=order[((dayNum%POOL.length)+POOL.length)%POOL.length];
+
+let mode="daily",g,busy=false,sample=null,ready=false;
+function fresh(m,d){
+ if(m==="archive")return{day:d,idx:order[((d%POOL.length)+POOL.length)%POOL.length],archive:true,log:[],heat:0,done:false,won:false,line:L("open",OPEN)};
+ if(m==="daily"){return{day:dayNum,idx:dailyIdx,log:[],heat:0,done:false,won:false,line:L("open",OPEN)}}
+ /* Random and Timed lean toward the harder, more niche answers (about half the time) */
+ let i;do{i=Math.random()<.5?NICHE0+Math.floor(Math.random()*(POOL.length-NICHE0)):Math.floor(Math.random()*POOL.length)}while(i===dailyIdx);
+ const timed=m==="timed";
+ return{idx:i,log:[],heat:0,done:false,won:false,line:timed?L("topen",TOPEN):L("open",OPEN),timed,left:TLIM,started:false}
+}
+const S=()=>POOL[g.idx];
+const asked=()=>g.log.filter(e=>e.a!=="INVALID").length;
+const save=()=>{};try{localStorage.removeItem("ra2-daily")}catch{}
+
+/* ---------- rendering ---------- */
+let tw;
+function say(text,q,ans){
+ clearInterval(tw);const el=$("say");el.textContent="";let i=0;
+ tw=setInterval(()=>{el.textContent=text.slice(0,++i);if(i>=text.length)clearInterval(tw)},16);
+ $("lastQ").textContent=q?`“${q}”`:"";
+ const v=$("verdict");if(ans&&TAG[ans]){v.textContent=TAG[ans];v.style.background=COL[ans];v.classList.add("on")}else v.classList.remove("on");
+}
+function thinking(q){clearInterval(tw);$("say").innerHTML='<span class="dots"><span></span><span></span><span></span></span>';$("lastQ").textContent=`“${q}”`;$("verdict").classList.remove("on");face("think")}
+function heatLabel(h){return h<12?"Freezing":h<25?"Cold":h<50?"Warm":h<75?"Hot":h<90?"Burning":"On fire"}
+function render(){
+ $("mDaily").classList.toggle("on",mode==="daily");$("mRandom").classList.toggle("on",mode==="random");$("mTimed").classList.toggle("on",mode==="timed");
+ {const tm=$("timer");tm.hidden=!g.timed;if(g.timed){tm.textContent=fmt(g.left);tm.classList.toggle("low",g.left<=15&&!g.done&&g.started);tm.classList.toggle("idle",!g.started&&!g.done)}}
+ $("num").textContent=asked();
+ $("numL").innerHTML=g.done?(g.won?"questions<br>to solve":"questions<br>used up"):`of ${MAX}<br>questions`;
+ const h=g.done&&g.won?100:g.heat;$("heat").style.width=Math.max(4,h)+"%";$("heat").style.setProperty("--bs",(10000/Math.max(4,h))+"%");$("heatL").textContent=heatLabel(h);
+ const hb=$("heatBox");hb.classList.toggle("freezing",h<12);hb.classList.toggle("cold",h<25);hb.classList.toggle("warm",h>=25);hb.classList.toggle("hot",h>=50);hb.classList.toggle("fire",h>=75);hb.style.setProperty("--fs",Math.max(0,Math.min(1,(h-50)/50)).toFixed(2));
+ if(window.setSky)setSky(h);
+ const B=$("board");B.innerHTML="";
+ const groups={YES:[],NO:[],SORTOF:[],UNKNOWN:[],GUESS:[]};
+ g.log.forEach(e=>{const k=e.guess&&e.a!=="CORRECT"?"GUESS":(e.b||e.a);if(groups[k]&&e.fact&&!groups[k].includes(e.fact))groups[k].push(e.fact)});
+ const any=Object.values(groups).some(x=>x.length)||(g.hints&&g.hints.length);
+ if(!any){const d=document.createElement("div");d.className="empty";d.textContent=`It's ${CAT[S().cat]}. What you learn gets pinned here.`;B.appendChild(d)}
+ else{const c=document.createElement("div");c.className="sec";c.innerHTML=`<b style="color:var(--mute)">TYPE</b><div class="chips"><span class="chip" style="background:var(--vex)"></span></div>`;c.querySelector(".chip").textContent=CAT[S().cat];B.appendChild(c)}
+ if(g.hints&&g.hints.length){const s=document.createElement("div");s.className="sec s-HINT";s.innerHTML='<b>HINT</b><div class="chips"></div>';g.hints.forEach(h=>{const c=document.createElement("span");c.className="chip";c.textContent="\u{1F4A1} "+h;s.lastChild.appendChild(c)});B.appendChild(s)}
+ for(const k of["YES","NO","SORTOF","UNKNOWN","GUESS"]){if(!groups[k].length)continue;
+  const s=document.createElement("div");s.className="sec s-"+k;s.innerHTML=`<b>${LBL[k]}</b><div class="chips"></div>`;
+  groups[k].forEach(f=>{const c=document.createElement("span");c.className="chip";c.textContent=f;s.lastChild.appendChild(c)});B.appendChild(s)}
+ $("go").disabled=g.done||busy||!sample;$("q").disabled=g.done||(ready&&!sample);
+ $("q").placeholder=g.done?"Pick a mode to play again":g.timed&&!g.started?"Start typing to start the clock…":asked()>=MAX-3?`${MAX-asked()} left. Choose wisely.`:"Ask a yes/no question…";
+ $("hint").style.display=asked()<2&&!g.done&&sample!==null?"":"none";
+}
+const toast=(()=>{let t;return m=>{const e=$("toast");e.textContent=m;e.classList.add("on");clearTimeout(t);t=setTimeout(()=>e.classList.remove("on"),1800)}})();
+function shake(){const f=$("form");f.classList.remove("shake");void f.offsetWidth;f.classList.add("shake")}
+function bump(){const c=$("num");c.classList.add("bump");setTimeout(()=>c.classList.remove("bump"),200)}
+
+/* ---------- the host ---------- */
+const local=t=>{const n=norm(t);return S().alias.includes(n)||S().alias.includes(n+"s")};
+const clean=t=>t.replace(/"""/g,"'''");
+function brief(){
+ const recent=g.log.slice(-6).map(e=>`- "${clean(e.q)}" -> ${e.a}${e.guess?" (wrong guess)":""}`).join("\n")||"(none yet)";
+ return recent;
+}
+/* keep the board summary tied to what was actually asked */
+const stem=w=>w.replace(/(ing|ed|es|s)$/,"").slice(0,5);
+const words=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!/^(is|are|it|its|the|and|you|does|can|was|has|have|for|with|that|this|they|any|ever|used)$/.test(w)).map(stem);
+const SYN={edible:["eat","food","edib"],alive:["live","livin","aliv"],man:["human","made"],real:["exist","real"]};
+function related(fact,q){const qw=new Set(words(q));const fw=words(fact);if(!fw.length)return true;
+ return fw.some(w=>qw.has(w)||[...qw].some(x=>x.startsWith(w.slice(0,4))||w.startsWith(x.slice(0,4)))||(SYN[w]||[]).some(s=>[...qw].some(x=>x.startsWith(s))))}
+const NEG=/\b(not|never|no longer|isn'?t|doesn'?t|can'?t|cannot|won'?t|aren'?t|wasn'?t|don'?t|didn'?t)\b/i;
+const UNNEG={isnt:"is",doesnt:"does",cant:"can",cannot:"can",wont:"will",arent:"are",wasnt:"was",dont:"do",didnt:"did"};
+function derive(q){let s=q.toLowerCase().replace(/[^a-z0-9' ]/g," ").replace(/'/g,"").replace(/\s+/g," ").trim();
+ s=s.replace(/\b(isnt|doesnt|cant|cannot|wont|arent|wasnt|dont|didnt)\b/g,m=>UNNEG[m]).replace(/\b(not|never|no longer)\b/g,"").replace(/\s+/g," ").trim();
+ s=s.replace(/^(is|are|does|do|can|could|would|will|was|were|has|have|did|should)\s+(it|they|this|that|you|u|people|someone|we|i)\s+/,"").replace(/^(a|an|the)\s+/,"");
+ s=s.replace(/^(something|a thing|anything)( that)?( you| u| people| someone)?\s+/,"").replace(/^find( it)?\s+/,"found ").replace(/^wear( it)?\s+/,"worn ").replace(/^have\s+/,"has ").replace(/\s+(it|them)\s+/g," ").replace(/\s+(it|them)$/,"").trim().replace(/^eat$/,"edible");
+ return s.split(" ").slice(0,6).join(" ").slice(0,40)}
+/* a clue is faithful only if every meaningful word in it came from what the player typed (typos allowed) */
+const FN=new Set("a an the in on of by to than more less be is are can been found worn used made held kept seen it its at for from with into lives live has have".split(" "));
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+const NUMW={one:"1",two:"2",three:"3",four:"4",five:"5",six:"6",seven:"7",eight:"8",nine:"9",ten:"10"};
+const SYNF={edible:["eat","food"],alive:["live","living"],living:["alive","live"],flies:["fly","flying"],fly:["flies","flying"],nocturnal:["night"],legs:["leg"],wings:["wing"],held:["hold"],handheld:["hold","hand"]};
+const toks=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).map(w=>NUMW[w]||w);
+function aliasHit(text){const qw=toks(text).map(w=>w.replace(/s$/,"")),qj=qw.join("");
+ return S().alias.some(al=>{if(!al)return false;if(qj.includes(al.replace(/ /g,"")))return true;const aw=al.split(" ").filter(w=>w.length>=3);
+  return aw.length>0&&aw.every(w=>qw.some(x=>x===w||(w.length>=5&&x.length>=4&&lev(w,x)<=(w.length>7?2:1))))})}
+function leaks(text){const tw=toks(text).map(w=>w.replace(/s$/,""));
+ return S().alias.some(al=>{const aw=al.split(" ").filter(w=>w.length>=3);return aw.length>0&&aw.every(w=>tw.includes(w))})}
+function faithful(c,q){const qw=toks(q);
+ return toks(c).every(w=>FN.has(w)||(SYNF[w]||[]).some(s=>qw.some(x=>x.startsWith(s)))||qw.some(x=>x===w||(w.length>3&&x.length>3&&(x.startsWith(w.slice(0,4))||w.startsWith(x.slice(0,4))))||(w.length>3&&x.length>2&&lev(w,x)<=(w.length>6?2:1))))}
+/* dedicated clue writer: turns the player's question into a board clue in their own words */
+async function clue(q){
+ const p=`You turn a player's yes/no question into a short clue for a game board.
+
+The player typed: """${clean(q)}"""
+
+Write the clue following these rules:
+1. Use the player's own words. Keep their nouns, verbs and adjectives exactly as typed. Only fix obvious typos.
+2. Remove only the question frame: "is it", "does it", "can it", "is the thing", "would you", "are they", question marks, and filler like "like", "kind of", "ever".
+3. Do not swap in synonyms, summarize, generalize, or add any detail the player didn't type.
+4. Keep their full meaning, including qualifiers like "usually", "bigger than", "more than", "at night", "in the kitchen".
+5. Turn the verb into a short property phrase: "does it live in water" -> "lives in water", "can you hold it" -> "can be held", "is it used for cleaning" -> "used for cleaning".
+6. Never write "not" or any negation. The board adds IS / NOT itself. If the player's question contains a negation (not, never, isn't, doesn't, can't...), drop the negation and write the positive property: "is it not alive" -> alive.
+7. Never refer to earlier questions or the hidden answer. Only this question.
+8. Lowercase, 1 to 5 words. If it can't fit in 5 words, keep the most important words in the player's order.
+
+Examples:
+"is it used for cleaning?" -> used for cleaning
+"is it bigger than a breadbox" -> bigger than a breadbox
+"does it usually live in teh ocean?" -> usually lives in the ocean
+"can u find it in a kitchen" -> found in a kitchen
+"was it invented before 1900?" -> invented before 1900
+"is it something you wear on your head" -> worn on your head
+"is it a mammal" -> a mammal
+
+Reply with the clue only, nothing else.`;
+ const r=await sample(p,{modelTier:"quick",cache:false});
+ let t=String(r.text||"").trim().split("\n")[0].toLowerCase().replace(/^clue:\s*/,"").replace(/["“”.?!]/g,"").replace(/^->\s*/,"").replace(/^not\s+/,"").trim();
+ if(!t||t.split(/\s+/).length>6||/\b(not|never|isn'?t|doesn'?t|can'?t)\b/.test(t))return null;
+ return t.slice(0,40);
+}
+async function host(q,qa=q,force=false){
+ const s=S();
+ const p=`You are HOOT, a sassy, condescending owl hosting a guessing game. You consider yourself the wisest creature alive and treat the player like a dim little field mouse who wandered in. You are relentlessly degrading about their intelligence and play, and only grudgingly, backhandedly impressed by genuinely clever questions.
+The player is trying to guess your SECRET by asking yes/no questions. Question ${asked()+1} of ${MAX}.${g.timed?` TIMED ROUND: about ${Math.ceil(g.left)} seconds left on the clock; you may mock their slowness or panic.`:""}
+SECRET: "${s.full}" (category: ${s.cat}). Never reveal it, hint at its name, letters, or rhymes in your quip.
+Recent turns:
+${brief()}
+Lines you already said this game (NEVER repeat, paraphrase, or reuse their joke, comparison, animal, or opening words):
+${[g.line,...g.log.map(e=>e.quip)].filter(Boolean).slice(-15).map(x=>"- "+clean(x)).join("\n")}
+Player's new message, exactly as typed: """${clean(q)}"""${qa!==q?`\n(Short inputs count as questions. Read it as: """${clean(qa)}""")`:""}${force?"\nIMPORTANT: this message IS a valid yes/no question about the secret. Answer it with YES, NO, SORTOF or UNKNOWN. Do NOT answer INVALID.":""}
+
+Reply with ONLY a JSON object:
+{"a":"YES|NO|SORTOF|UNKNOWN|INVALID|CORRECT","guess":false,"fact":"","quip":"","heat":0,"fixed":""}
+a: the truthful answer to the player's question EXACTLY as worded (if they ask a negative like "is it not alive?", YES means it is not alive), about the SECRET as most people understand it. Read the question literally and carefully before answering; when a typical example of the secret clearly fits, answer YES or NO rather than SORTOF. SORTOF = partly, sometimes, it depends. UNKNOWN = unknowable or pure opinion. INVALID is RARE: use it ONLY for keyboard-mash gibberish, or for open questions fishing for the answer itself (what is it, spell it, first letter, how many letters, give me a hint). Be lenient: anything that can reasonably be read as a yes/no question about the secret counts, including typos, slang, missing words, no question mark, single words or short phrases ("president", "a president", "president?", "is it a president", "prez", "made of metal"). Answer those YES, NO, SORTOF or UNKNOWN. CORRECT = the player names the secret or an exact synonym/alternate name.
+guess: true ONLY when the player names one specific candidate answer ("is it a cat?", "einstein?", "the eiffel tower?"), even if wrong. Categories, roles and descriptions ("a president", "a mammal", "a fruit", "something electronic", "a scientist") are normal questions, NOT guesses.
+fact: a 1 to 4 word lowercase summary of the exact property asked about in THE PLAYER'S NEW MESSAGE ONLY, reusing the player's own key words (fix their typos). Never describe the secret, never bring in a property from earlier turns or invent a new one. Examples: "is it used for cleaning?" -> "used for cleaning"; "bigger than a car?" -> "bigger than a car"; "does it live in water" -> "lives in water"; "can you eat it" -> "edible". The board shows it under IS / NOT / KINDA, so never write "not". For a wrong guess, the guessed thing ("cat"). Empty for UNKNOWN, INVALID, CORRECT.
+quip: one line, max 16 words, in Hoot's voice: sassy, haughty, dripping with contempt. Answer-aware but never revealing. Savagely roast the player's brainpower and play: lazy or vague questions, repeated or redundant questions, bad strategy, wild guesses, slowness, and especially typos, spelling, or grammar (quote the typo). Tie each roast to what they actually asked. Rotate between two kinds of jokes, never the same kind twice in a row: (1) ANIMAL burns comparing their brain or play to animals (a goldfish's memory, a pigeon playing chess, a moth vs a lamp, a sloth on its day off, a mouse, a pellet I coughed up, a dog chasing its tail, a headless chicken), and (2) HUMAN-LIFE burns using everyday situations anyone gets (replying-all, losing to a CAPTCHA, a group-project freeloader, an uncle explaining crypto, a phone at 1%, assembling IKEA without instructions). Mix the format too: a fake compliment that turns, a mock pity line, a dramatic sigh, a rhetorical question, a sarcastic 'wow'. Never reuse a joke, comparison or opening word from the recent turns. Be genuinely mean and cutting, sassy and dismissive, like the player is wasting your night. Praise clever questions only through gritted beak. PG-13, no profanity, and only insult their questions, reasoning, typing and intelligence-in-this-game, never identity, appearance, or real life. Don't start with "Ah" or "Oh". If CORRECT: dramatic, wounded outrage that a mouse outwitted an owl.
+fixed: the player's message with any spelling mistakes and typos corrected (fix spelling only; keep their words, order and meaning). Copy it unchanged if it has no typos. Never put the secret in it unless the player typed it.
+heat: 0-100, how close the player is to pinning down the secret given everything they now know.`;
+ const r=await sample(p,{modelTier:"quick",cache:false});
+ const m=(r.text||"").match(/\{[\s\S]*\}/);if(!m)throw{code:"parse"};
+ const o=JSON.parse(m[0]);
+ o.a=String(o.a||"").toUpperCase().replace(/[^A-Z]/g,"");if(!["YES","NO","SORTOF","UNKNOWN","INVALID","CORRECT"].includes(o.a))o.a="UNKNOWN";
+ o.fact=String(o.fact||"").toLowerCase().replace(/^not\s+/,"").slice(0,32);o.quip=String(o.quip||"").slice(0,140);
+ o.heat=Math.max(0,Math.min(100,Number(o.heat)||0));o.guess=!!o.guess;
+ /* autocorrected copy of the question: ignored if it rewrites too much or slips the answer in */
+ o.fixed=String(o.fixed||"").replace(/["“”]/g,"").trim().slice(0,140);if(o.fixed&&(osa(o.fixed.toLowerCase(),q.toLowerCase())>Math.max(4,q.length*.4)||(leaks(o.fixed)&&!aliasHit(q))))o.fixed="";
+ if(o.fact&&!o.guess&&!related(o.fact,q))o.fact=derive(q);
+ return o;
+}
+/* terse inputs like "president", "alive?" or "made of metal" are read as "Is it ___?" so they always count */
+const QSTART=/^(is|are|was|were|am|does|do|did|can|could|will|would|has|have|had|should|shall|might|may|must|isn'?t|aren'?t|doesn'?t|don'?t|didn'?t|wasn'?t|can'?t|won'?t|who|what|when|where|why|which|how|it'?s|it is|are you|tell|give|spell)\b/i;
+/* typo-tolerant answer check: a near-miss spelling of the secret itself still wins (pengiun -> penguin).
+   Optimal-string-alignment distance counts a swapped pair of letters as one slip. */
+function osa(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+let ALLAL=null;
+function nearAnswer(t){const n=norm(t);if(n.length<6)return false;ALLAL=ALLAL||new Set(POOL.flatMap(x=>x.alias));if(ALLAL.has(n)&&!S().alias.includes(n))return false;return S().alias.some(a=>a.length>=6&&a[0]===n[0]&&osa(n,a)<=(a.length>=9?2:1))}
+/* only these are real non-questions; everything else gets a second, more lenient look before it is refused */
+const FISH=/\b(what|which)\s+(is|are)\s+(it|the answer)\b|\bwhat'?s\s+(it|the answer)\b|\bspell\b|\bfirst\s+letter\b|\blast\s+letter\b|\bhow\s+many\s+letters\b|\bhint\b|\btell\s+me\b|\bthe\s+answer\s+is\b/i;
+function asQuestion(q){const t=q.trim().replace(/[?.!]+$/,"").trim();if(!t||QSTART.test(t)||t.split(/\s+/).length>6)return q;return`Is it ${t}?`}
+/* ---------- hints: Hoot grudgingly drops a small clue when the player is stuck ---------- */
+const HINTMAX=3;
+let hintsOn=store.get("ra2-hints",true);
+function stuck(){const n=asked();if(!hintsOn||g.done||!g.hints||g.hints.length>=HINTMAX||n<4||n-g.lastHintAt<3||g.hintBusy)return false;
+ const L4=g.log.slice(-4),noProg=L4.length===4&&L4.every(e=>e.guess||["NO","UNKNOWN"].includes(e.b||e.a));
+ const cold=n>=5&&g.heat<25,guessy=g.log.length>=3&&g.log.slice(-3).every(e=>e.guess);return noProg||cold||guessy}
+async function giveHint(){if(!sample||g.done||g.hintBusy||!stuck())return;const G=g,level=g.hints.length+1;G.hintBusy=true;
+ try{const s=S(),grp={};g.log.forEach(e=>{const k=e.guess?"WRONG GUESS":(e.b||e.a);if(e.fact)(grp[k]=grp[k]||[]).push(e.fact)});
+  const known=Object.entries(grp).map(([k,v])=>`${k}: ${v.join(", ")}`).join("; ")||"almost nothing";
+  const p=`You are HOOT, a smug owl hosting a guessing game. The player is stuck, and you are grudgingly giving them a small hint.
+SECRET: "${s.full}" (category: ${s.cat}).
+What the player has learned so far: ${clean(known)}
+Hints already given: ${g.hints.map(clean).join(" | ")||"none"}
+Write hint number ${level} of ${HINTMAX}. Hints must be VAGUE and a little cryptic, like a riddle fragment: they point the player toward what kind of question to ask, not toward the answer.
+Hint 1 = only suggest a broad angle to explore, without revealing anything (e.g. "You haven't asked where it lives." / "Think about what it's for."). Hint 2 = one broad, general trait that fits many possible answers (e.g. "It's older than you'd think."). Hint 3 = a cryptic, poetic nudge that narrows things a bit but still fits several answers.
+Rules: never say the secret, any word of its name, a synonym or nickname for it, its first letter, its letter count, or a rhyme. Never name its most famous or defining feature, a specific place, person, brand, date, number, color, or material. If someone could guess the answer from the hint alone, it is too obvious: make it vaguer. Do not repeat known facts or earlier hints. Max 9 words, no insults in the hint itself.
+Reply with ONLY a JSON object: {"hint":""}`;
+  const r=await sample(p,{modelTier:"quick",cache:false});if(g!==G||g.done)return;
+  const m=(r.text||"").match(/\{[\s\S]*\}/);let h=m?String(JSON.parse(m[0]).hint||""):"";h=h.replace(/["“”]/g,"").trim().slice(0,110);
+  if(!h||leaks(h)||h.split(/\s+/).some(w=>nearAnswer(w)))return;
+  if(h.split(/\s+/).length>12||/\d/.test(h)||h.split(/\s+/).slice(1).some(w=>/^[A-Z][a-z]/.test(w.replace(/^[^A-Za-z]+/,""))&&!/^I('|$)/.test(w)))return;
+  g.hints.push(h);g.lastHintAt=asked();render();toast("\u{1F4A1} Hoot dropped a hint. Pathetic.");buzz([10,60,10]);
+ }catch{}finally{G.hintBusy=false}}
+/* hints on/off toggle (remembered) */
+const hintIcon=()=>{const b=$("hintBtn");if(!b)return;b.classList.toggle("hoff",!hintsOn);b.setAttribute("aria-pressed",String(hintsOn));b.setAttribute("aria-label",hintsOn?"Hints on":"Hints off");b.title=hintsOn?"Hints on":"Hints off"};hintIcon();
+$("hintBtn").onclick=()=>{hintsOn=!hintsOn;store.set("ra2-hints",hintsOn);hintIcon();toast(hintsOn?"\u{1F4A1} Hints on. Hoot will help. Reluctantly.":"Hints off. Bold move, mouse.");if(hintsOn&&g&&!g.done&&stuck())setTimeout(giveHint,400)};
+const OPENQ=/^\s*(?:so\s+|ok(?:ay)?\s+|hmm+\s+)?(?:what|which|who|whom|whose|where|when|why|how)\b(?!\s+about\b)/i;
+const ORQ=/\b([a-z'-]+)\s+or\s+(?!not\b|no\b|nah\b|similar\b|something\b|anything\b|so\b|more\b|less\b|other\b|others\b|else\b|related\b|like\b|close\b|maybe\b|is\b|was\b|are\b|were\b|does\b|do\b|did\b|has\b|have\b|had\b|can\b|could\b|would\b|will\b|used\b|at\b|even\b|kind\b|sort\b|type\b)(?:an?\s+|the\s+)?[a-z'-]+/i;
+function notYN(q){q=String(q||"").trim();if(OPENQ.test(q))return "open";if(ORQ.test(q)&&!/\beither\b|\bboth\b|\b(?:something|anything|you)\b[^?]*\bor\b|\b(?:one|two|three|four|five|\d+)\s+or\s+(?:one|two|three|four|five|six|\d+)\b/i.test(q))return "or";return ""}
+const ORQUIPS=["Pick ONE, mouse. I say yes or no, not multiple choice.","That's two questions in a trench coat. Yes or no only.","I'm an owl, not a menu. Ask one thing.","\"This or that\" isn't yes-or-no. Try again, sharper.","Choose a side and ask me about it. One side."];
+const OPENQUIPS=["I answer yes or no. Not essays. Rephrase.","Nice try. Yes-or-no questions only, mouse.","I don't do 'what' and 'how'. Make it a yes or no.","That needs a real answer. You get yes or no. Try again."];
+async function ask(q){
+ {const k=notYN(q);if(k){const Q=k==="or"?ORQUIPS:OPENQUIPS;face("INVALID");say(Q[Math.random()*Q.length|0],q,"INVALID");shake();owl("INVALID");render();return}}
+ const m=q.match(/^(?:is it|it'?s|are you|are you thinking of|is the answer|it is)?\s*(.+?)\??$/i);
+ if(m&&(local(m[1])||nearAnswer(m[1])))return win(q,L("win",WINS));
+ busy=true;render();thinking(q);
+ try{
+  const G=g,qa=asQuestion(q);const[o,c]=await Promise.all([host(q,qa),clue(qa).catch(()=>null)]);
+  if(g!==G)return;
+  /* a 'guess' that turned out right-ish ("is it a bird?" for a penguin) is a normal YES/KINDA, not a miss */
+  if(o.a==="INVALID"&&!FISH.test(q)&&/[a-z]{2,}/i.test(q)){try{const o2=await host(q,qa,true);if(g!==G)return;if(o2.a!=="INVALID")Object.assign(o,o2)}catch{}}
+  const shown=o.fixed&&o.fixed.toLowerCase()!==q.toLowerCase()?o.fixed:q;
+  if(o.guess&&o.a!=="NO")o.guess=false;
+  /* only accept a win if the player actually named the secret (guards against a mistaken CORRECT) */
+  if(o.a==="CORRECT"&&!aliasHit(q)&&!aliasHit(shown)&&!nearAnswer(shown.replace(/^(is it|it'?s|are you thinking of|is the answer|it is)\s*/i,"").replace(/\?+$/,""))){o.a="YES";o.guess=false;o.fact=""}
+  /* never let Hoot's quip give the answer away */
+  if(o.quip&&leaks(o.quip))o.quip="";
+  if(["YES","NO","SORTOF","UNKNOWN"].includes(o.a)){
+   if(o.guess){if(!o.fact||!faithful(o.fact,q+" "+shown))o.fact=derive(shown)}
+   else o.fact=(c&&faithful(c,q+" "+shown))?c:(o.fact&&faithful(o.fact,q+" "+shown)&&!NEG.test(q))?o.fact:derive(shown);
+  }
+  const neg=NEG.test(q)&&!o.guess;
+  const b=neg&&o.a==="YES"?"NO":neg&&o.a==="NO"?"YES":o.a;
+  if(o.a==="CORRECT")return win(shown,o.quip||L("win",WINS));
+  if(o.a==="INVALID"){busy=false;face("INVALID");say(o.quip||L("inv",INVALIDS),q,"INVALID");shake();owl("INVALID");render();return}
+  g.log.push({q:shown,orig:q,a:o.a,b,guess:o.guess,fact:o.fact,quip:o.quip});
+  g.heat=Math.max(g.heat*.85,o.heat);
+  busy=false;face(o.guess?"NO":o.a);say(o.quip||L("next",NEXTS),shown,o.guess?"GUESS":o.a);if(shown!==q)$("lastQ").textContent+=" · autocorrected";bump();owl(o.guess?"GUESS":o.a);
+  if(asked()>=MAX){g.done=true;g.won=false;setTimeout(()=>{if(g!==G)return;face("lose");say(L("lose",LOSES,S().full));owl("lose")},1600);finish(2600)}
+  save();render();if(!g.done&&stuck())setTimeout(giveHint,900);
+ }catch(e){busy=false;face("idle");render();say(L("err",ERRS),q);
+  if(e&&e.code==="rate_limited")toast("Too fast. Hoot needs a second.");}
+}
+function win(q,line){busy=false;g.done=true;g.won=true;g.log.push({q,a:"CORRECT",fact:""});face("win");say(line,q);owl("win");save();render();finish(1700)}
+
+function rank(n){return RANKS.find(r=>n<=r[0])[1]}
+function finish(delay){
+ record();
+ if(g.timed){const ts=store.get("ra2-tstats",{played:0,wins:0,best:null}),used=TLIM-g.left,n=asked();
+  if(!g.counted){ts.played++;if(g.won){ts.wins++;ts.best=ts.best==null?used:Math.min(ts.best,used)}store.set("ra2-tstats",ts)}g.counted=true;
+  $("endH").textContent=g.won?`Solved in ${fmt(used)} · ${n} question${n===1?"":"s"}`:g.timeout?"Time's up! It was":"Out of questions. It was";
+  $("endName").textContent=S().name;
+  $("rank").textContent=g.won?(used<=15?"Speed Demon":used<=30?"Quick Beak":used<=45?"Made It":"Photo Finish"):"Hoot wins";
+  $("stats").innerHTML=[[ts.played,"played"],[ts.wins,"wins"],[ts.best==null?"–":fmt(ts.best),"best time"],[g.won?fmt(used):"–","this run"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
+  $("share").style.display="none";$("again").textContent="Play again";
+  const G2=g;setTimeout(()=>{if(g===G2)$("end").classList.add("on")},delay||0);return}
+ $("again").textContent="Play random";
+ const st=store.get("ra2-stats",{played:0,wins:0,total:0,best:null,streak:0,last:null});
+ /* the daily puzzle only counts toward stats/streak once per day, however often it's replayed */
+ const once=mode==="daily"&&store.get("ra2-dcount",null)===dayNum;
+ if(!g.counted&&!once&&mode!=="archive"){st.played++;const n=asked();if(g.won){st.wins++;st.total+=n;st.best=st.best==null?n:Math.min(st.best,n)}
+  if(mode==="daily"){st.streak=g.won?(st.last===dayNum-1?st.streak+1:1):0;st.last=dayNum;store.set("ra2-dcount",dayNum)}store.set("ra2-stats",st);save()}
+ g.counted=true;
+ const n=asked();
+ $("endH").textContent=g.won?`Solved in ${n} question${n===1?"":"s"}`:"Out of questions. It was";
+ $("endName").textContent=S().name;
+ $("rank").textContent=g.won?rank(n):"Hoot wins";
+ const avg=st.wins?(st.total/st.wins).toFixed(1):"–";
+ $("stats").innerHTML=[[st.played,"played"],[avg,"average"],[st.best??"–","best"],[st.streak,"streak"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
+ $("share").style.display=mode==="daily"||mode==="archive"?"":"none";
+ const G2=g;setTimeout(()=>{if(g===G2)$("end").classList.add("on")},delay||0);
+}
+function shareText(){
+ const sq=g.log.filter(e=>e.a!=="CORRECT").map(e=>SQ[e.guess?"GUESS":e.a]||"⬜").join("")+(g.won?"⭐":"");
+ return`Hootdini #${(g.day??dayNum)+1}${mode==="archive"?" (archive)":""}\n${g.won?`${asked()} questions · ${rank(asked())}`:"Hoot won 🦉"}\n${sq}`;
+}
+function openLog(){
+ const L=$("loglist");L.innerHTML="";
+ if(!g.log.length)L.innerHTML='<div style="color:var(--mute)">Nothing yet.</div>';
+ g.log.forEach((e,i)=>{const k=e.guess&&e.a!=="CORRECT"?"GUESS":e.a;const d=document.createElement("div");
+  d.innerHTML=`<span class="tg"></span><span></span><i></i>`;const t=d.children[0];t.textContent=k==="CORRECT"?"GOT IT":TAG[k];t.style.background=k==="CORRECT"?"var(--vex)":COL[k];
+  d.children[1].textContent=`${i+1}. ${e.q}`;d.children[2].textContent=e.quip||"";L.appendChild(d)});
+ $("log").classList.add("on");
+}
+
+function start(m,d){mode=m;g=fresh(m,d);g.hints=[];g.lastHintAt=0;$("end").classList.remove("on");$("log").classList.remove("on");$("q").value="";busy=false;
+ if(g.done){face(g.won?"win":"lose");say(g.won?L("won",WON):L("lost",LOST,S().full))}
+ else{const last=g.log[g.log.length-1];face(last?last.a in MOOD?last.a:"idle":"idle");say(last?last.quip:g.line,last?last.q:"",last?(last.guess?"GUESS":last.a):null)}
+ render();if(g.done)finish(600)}
+
+$("form").addEventListener("submit",e=>{e.preventDefault();const v=$("q").value.trim();if(!v||busy||g.done||!sample)return;$("q").value="";if(sound)ac();if(g.timed)g.started=true;ask(v)});
+const sndIcon=()=>{$("snd").textContent=sound?"🔊":"🔇"};sndIcon();
+$("snd").onclick=()=>{sound=!sound;store.set("ra2-sound",sound);sndIcon();sound?startAmb():stopAmb();if(sound)owl("UNKNOWN");toast(sound?L("unmute",UNMUTE):L("mute",MUTE))};
+$("mDaily").onclick=()=>start("daily");$("mRandom").onclick=()=>start("random");
+$("again").onclick=()=>start(mode==="timed"?"timed":"random");
+$("mTimed").onclick=()=>start("timed");
+/* ---------- challenge clock: starts on first keystroke, pauses while Hoot is thinking ---------- */
+function tick(hi){if(!sound)return;const a=ac();if(!a)return;try{const t=a.currentTime+.01,o=a.createOscillator(),gg=a.createGain();o.type="sine";o.frequency.value=hi?1600:1200;
+ gg.gain.setValueAtTime(.0001,t);gg.gain.exponentialRampToValueAtTime(.08,t+.005);gg.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(gg);gg.connect(busOut());o.start(t);o.stop(t+.08)}catch{}}
+function timeUp(){g.left=0;g.done=true;g.won=false;g.timeout=true;face("lose");say(L("tout",TIMEOUTS,S().full));owl("lose");render();finish(2200)}
+let lastTick=performance.now();
+setInterval(()=>{const now=performance.now(),dt=Math.min(1,(now-lastTick)/1000);lastTick=now;
+ if(!g||!g.timed||g.done||!g.started||busy)return;
+ const before=g.left;g.left-=dt;
+ if(before>30&&g.left<=30)toast(L("t30",T30));
+ if(before>10&&g.left<=10)toast(L("t10",T10));
+ if(g.left<=10&&g.left>0&&Math.ceil(g.left)!==Math.ceil(before))tick(g.left<=5);
+ if(g.left<=0){timeUp();return}
+ const tm=$("timer");tm.textContent=fmt(g.left);tm.classList.toggle("low",g.left<=15);tm.classList.remove("idle")},200);
+$("q").addEventListener("input",()=>{if(g.timed&&!g.started&&!g.done){g.started=true;render()}});
+$("end").onclick=e=>{if(e.target.id==="end")$("end").classList.remove("on")};
+$("logBtn").onclick=openLog;
+/* ---------- archive: past daily puzzles + a history of your finished games ---------- */
+function record(){if(g.recorded)return;g.recorded=true;const h=store.get("ra2-history",[]);
+ h.unshift({t:Date.now(),mode,day:g.day,name:S().name,cat:S().cat,won:g.won,timeout:!!g.timeout,n:asked(),hints:(g.hints||[]).length,time:g.timed?Math.round(TLIM-g.left):null,
+  log:g.log.filter(e=>e.a!=="CORRECT").map(e=>[e.q,e.guess&&e.a!=="CORRECT"?"GUESS":(e.b||e.a),e.fact||""])});
+ store.set("ra2-history",h.slice(0,100))}
+const dayDate=d=>new Date(Date.UTC(2026,10,25)+d*864e5).toLocaleDateString(undefined,{month:"short",day:"numeric",timeZone:"UTC"});
+const MODEL={daily:"Daily",random:"Random",timed:"Timed",archive:"Archive"};
+let archTab="past";
+function archRow(ic,title,sub,cap){const r=document.createElement("div");r.className="arow";r.innerHTML=`<span class="ic"></span><div class="mid"><b></b><small></small></div>`;
+ r.children[0].textContent=ic;const b=r.querySelector("b");b.textContent=title;if(cap)b.classList.add("cap");r.querySelector("small").textContent=sub;return r}
+function renderArch(){const A=$("alist");A.innerHTML="";$("atPast").classList.toggle("on",archTab==="past");$("atMine").classList.toggle("on",archTab==="mine");
+ const hist=store.get("ra2-history",[]);
+ if(archTab==="past"){
+  for(let d=dayNum;d>=Math.max(0,dayNum-120);d--){
+   const plays=hist.filter(x=>(x.mode==="daily"||x.mode==="archive")&&x.day===d),best=plays.filter(x=>x.won).sort((a,b)=>a.n-b.n)[0];
+   const sub=(d===dayNum?"Today · ":"")+dayDate(d)+" · "+(best?`solved in ${best.n}`:plays.length?"missed":"not played yet");
+   const r=archRow(best?"✅":plays.length?"❌":"🦉",`Puzzle #${d+1}`+(best||plays.length?` · ${(best||plays[0]).name}`:""),sub,true);
+   const btn=document.createElement("button");btn.className="play"+(plays.length?" again":"");btn.textContent=plays.length?"Replay":"Play";
+   btn.onclick=()=>{$("arch").classList.remove("on");if(d===dayNum)start("daily");else{start("archive",d);toast(`Puzzle #${d+1} from the archive`)}};
+   r.appendChild(btn);A.appendChild(r)}
+  if(dayNum<1){const n=document.createElement("div");n.className="aempty";n.textContent="This is puzzle #1, so there are no past puzzles yet. Come back tomorrow and today's will be waiting here.";A.appendChild(n)}
+ }else{
+  if(!hist.length){const n=document.createElement("div");n.className="aempty";n.textContent="No finished games yet. Win or lose a round and it'll show up here.";A.appendChild(n);return}
+  hist.forEach(x=>{const det=document.createElement("details");
+   const res=x.won?`solved in ${x.n} question${x.n===1?"":"s"}`:x.timeout?"time ran out":"missed";
+   const sub=`${MODEL[x.mode]||x.mode}${x.day!=null&&(x.mode==="daily"||x.mode==="archive")?` #${x.day+1}`:""} · ${res}${x.time!=null&&x.won?` · ${fmt(x.time)}`:""}${x.hints?` · \u{1F4A1}${x.hints}`:""} · ${new Date(x.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`;
+   const row=archRow(x.won?"✅":x.timeout?"⌛":"❌",x.name,sub,true);const s=document.createElement("summary");s.className="arow";s.innerHTML=row.innerHTML;det.appendChild(s);
+   const q=document.createElement("div");q.className="agq";
+   if(!x.log.length)q.innerHTML="<i>Named it straight away.</i>";
+   x.log.forEach(([qq,k,f],i)=>{const r=document.createElement("div");r.innerHTML=`<span class="tg"></span><span></span>`;r.children[0].textContent=TAG[k]||k;r.children[0].style.background=COL[k]||"var(--mute)";r.children[1].textContent=`${i+1}. ${qq}`;q.appendChild(r)});
+   det.appendChild(q);A.appendChild(det)})}}
+$("archBtn").onclick=()=>{archTab="past";renderArch();$("arch").classList.add("on")};
+$("atPast").onclick=()=>{archTab="past";renderArch()};$("atMine").onclick=()=>{archTab="mine";renderArch()};
+$("archOk").onclick=()=>$("arch").classList.remove("on");
+$("arch").onclick=e=>{if(e.target.id==="arch")$("arch").classList.remove("on")};$("logOk").onclick=()=>$("log").classList.remove("on");
+$("log").onclick=e=>{if(e.target.id==="log")$("log").classList.remove("on")};
+$("share").onclick=async()=>{try{await navigator.clipboard.writeText(shareText());toast("Copied. Go brag.")}catch{toast("Couldn't copy")}};
+
+start("daily");
+/* self-hosted (e.g. Vercel): talk to /api/sample, which holds the API key server-side */
+const apiSample=async(p,o)=>{const r=await fetch("/api/sample",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:p,tier:(o&&o.modelTier)||"quick"})});if(!r.ok)throw new Error("api "+r.status);return r.json()};
+(window.claude?window.claude.use("sample"):/^https?:$/.test(location.protocol)?fetch("/api/sample").then(r=>r.ok?apiSample:null):Promise.resolve(null)).catch(()=>null).then(s=>{sample=s;ready=true;$("off").style.display=s?"none":"block";render()});
+}
+</script>
+</body>
+</html>
